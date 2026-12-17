@@ -49,10 +49,13 @@ assert_not_contains() {
 }
 
 # Create a temporary stub for /app/sensing-server that just prints args
-TMPDIR=$(mktemp -d)
-trap "rm -rf $TMPDIR" EXIT
+TEST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/bll-entrypoint.XXXXXXXX")
+trap 'rm -rf "$TEST_TMP"' EXIT
+# Synthetic fixtures used only by argument-printing stubs.
+export WDP_RUFIELD_SIGNING_SEED=$(printf '%064d' 0)
+export RUVIEW_API_TOKEN=offline-stub-only
 
-STUB="$TMPDIR/sensing-server"
+STUB="$TEST_TMP/sensing-server"
 cat > "$STUB" << 'EOF'
 #!/bin/sh
 echo "EXEC_ARGS: $@"
@@ -60,7 +63,7 @@ EOF
 chmod +x "$STUB"
 
 # We'll modify the entrypoint to use our stub path for testing
-TEST_ENTRYPOINT="$TMPDIR/docker-entrypoint.sh"
+TEST_ENTRYPOINT="$TEST_TMP/docker-entrypoint.sh"
 sed "s|/app/sensing-server|$STUB|g" "$ENTRYPOINT" > "$TEST_ENTRYPOINT"
 chmod +x "$TEST_ENTRYPOINT"
 
@@ -121,13 +124,13 @@ assert_not_contains "does not inject sensing-server flags" "$OUT" "--source"
 echo ""
 echo "Test 8: MODELS_DIR env var propagation"
 # Create a stub that prints MODELS_DIR
-ENV_STUB="$TMPDIR/env-sensing-server"
+ENV_STUB="$TEST_TMP/env-sensing-server"
 cat > "$ENV_STUB" << 'ENVEOF'
 #!/bin/sh
 echo "MODELS_DIR=${MODELS_DIR:-unset}"
 ENVEOF
 chmod +x "$ENV_STUB"
-ENV_ENTRYPOINT="$TMPDIR/env-entrypoint.sh"
+ENV_ENTRYPOINT="$TEST_TMP/env-entrypoint.sh"
 sed "s|/app/sensing-server|$ENV_STUB|g" "$ENTRYPOINT" > "$ENV_ENTRYPOINT"
 chmod +x "$ENV_ENTRYPOINT"
 
@@ -136,6 +139,22 @@ assert_contains "MODELS_DIR is visible" "$OUT" "MODELS_DIR=/app/models"
 
 OUT=$(unset MODELS_DIR; CSI_SOURCE=auto "$ENV_ENTRYPOINT" 2>&1)
 assert_contains "MODELS_DIR defaults to unset" "$OUT" "MODELS_DIR=unset"
+
+# Default startup guards are exercised without executing a real server.
+set +e
+OUT=$(unset WDP_RUFIELD_SIGNING_SEED; "$TEST_ENTRYPOINT" 2>&1)
+STATUS=$?
+set -e
+[ "$STATUS" -eq 78 ] || { echo "expected missing signing seed exit 78"; exit 1; }
+assert_contains "missing signing identity fails closed" "$OUT" "WDP_RUFIELD_SIGNING_SEED is required"
+set +e
+OUT=$(unset RUVIEW_API_TOKEN RUVIEW_BIND_ADDR; "$TEST_ENTRYPOINT" 2>&1)
+STATUS=$?
+set -e
+[ "$STATUS" -eq 64 ] || { echo "expected missing token exit 64"; exit 1; }
+assert_contains "missing bearer on routable bind fails closed" "$OUT" "refusing to start"
+OUT=$(unset RUVIEW_API_TOKEN; RUVIEW_BIND_ADDR=127.0.0.1 "$TEST_ENTRYPOINT" 2>&1)
+assert_contains "explicit loopback retains existing contract" "$OUT" "--bind-addr 127.0.0.1"
 
 echo ""
 echo "=== Results: $PASS passed, $FAIL failed ==="

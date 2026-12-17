@@ -1,0 +1,22 @@
+{
+  "kind": "observatory-source-snapshot",
+  "source_id": "b1fac49838338a39e35b4fde544e5d43a1aeea1718f7da81650af7355700a2af",
+  "server_package_version": "0.3.3",
+  "toolchain": "1.89.0",
+  "cargo_lock_sha256": "26abf03f1b8b8df56cc307214f943c0192dc565f1d5d1be7ac5d9b6fd26e5168",
+  "features": [],
+  "cargo_flags": [
+    "--release",
+    "--frozen",
+    "--offline",
+    "--no-default-features",
+    "--bin",
+    "sensing-server",
+    "-p",
+    "wifi-densepose-sensing-server"
+  ],
+  "binary": "sensing-server.bin",
+  "ui": "same source manifest; no separate release version",
+  "release_artifact": false,
+  "packaging_revision": 2
+}

@@ -1,11 +1,10 @@
-version: "3.9"
-
 services:
   sensing-server:
     build:
       context: ..
       dockerfile: docker/Dockerfile.rust
-    image: ruvnet/wifi-densepose:latest
+    image: observatory-sensing:local
+    pull_policy: never
     ports:
       - "3000:3000"   # REST API
       - "3001:3001"   # WebSocket
@@ -48,7 +47,8 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile.python
-    image: ruvnet/wifi-densepose:python
+    image: observatory-python:local
+    pull_policy: never
     ports:
       - "8765:8765"   # WebSocket
       - "8080:8080"   # UI

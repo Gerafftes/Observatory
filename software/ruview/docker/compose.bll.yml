@@ -1,0 +1,40 @@
+# Deliberately startable template. No ports, service/autostart or hardware access.
+services:
+  sensing-server:
+    image: ${BLL_IMAGE:?Set a unique local image tag bound to SOURCE.json}
+    pull_policy: never
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.bll
+      network: none
+      pull: false
+      args:
+        BLL_BUILDER_IMAGE: ${BLL_BUILDER_IMAGE:?Set a preloaded Rust 1.89.0 bookworm image@sha256 digest}
+        BLL_RUNTIME_IMAGE: ${BLL_RUNTIME_IMAGE:?Set a preloaded Debian bookworm-slim image@sha256 digest}
+    network_mode: none
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: "no"
+    environment:
+      RUVIEW_API_TOKEN: ${RUVIEW_API_TOKEN:?Supply your own API token}
+      WDP_RUFIELD_SIGNING_SEED: ${WDP_RUFIELD_SIGNING_SEED:?Supply your own signing identity}
+      BLL_SOURCE: ${BLL_SOURCE:?Choose esp32 or explicitly simulated}
+      BLL_DATA_DIR: /var/lib/bll/runtime
+      BLL_CAD_PROFILE_DIR: /var/lib/bll/profiles
+      MODELS_DIR: /var/lib/bll/models
+    volumes:
+      - type: bind
+        source: ${BLL_DATA_DIR:?Set an existing private runtime directory}
+        target: /var/lib/bll/runtime
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${BLL_CAD_PROFILE_DIR:?Set an existing separate CAD catalogue directory}
+        target: /var/lib/bll/profiles
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${MODELS_DIR:?Set an existing model directory}
+        target: /var/lib/bll/models
+        read_only: true
+        bind: {create_host_path: false}

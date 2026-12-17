@@ -1,0 +1,46 @@
+# Locally preloaded, digest-bound Linux images are supplied by the operator.
+ARG BLL_BUILDER_IMAGE
+ARG BLL_RUNTIME_IMAGE
+FROM ${BLL_BUILDER_IMAGE} AS builder
+WORKDIR /build
+COPY v2/ /build/v2/
+COPY vendor/rufield/ /build/vendor/rufield/
+COPY ui/ /build/ui/
+COPY scripts/templates/ /build/scripts/templates/
+COPY packaging/bll/ /build/packaging/bll/
+COPY LICENSE LICENSE.md /build/
+COPY packaging/bll/INPUTS.sha256 /build/INPUTS.sha256
+RUN sha256sum -c /build/INPUTS.sha256
+WORKDIR /build/v2
+# Registry dependencies must already exist in this builder's private cache.
+# No network fetch, Cargo.lock changes, optional MQTT or unrelated binaries.
+RUN --network=none --mount=type=cache,id=bll-sensing-registry,target=/usr/local/cargo/registry,sharing=locked \
+    test "$(rustc --version | cut -d ' ' -f 2)" = 1.89.0 && \
+    CARGO_BUILD_JOBS=1 cargo build --release --frozen --offline \
+      -p wifi-densepose-sensing-server --bin sensing-server --no-default-features
+# native-tls uses OpenSSL on Linux; carry only its two shared libraries.
+RUN mkdir /runtime-libs && \
+    cp /usr/lib/*-linux-gnu/libssl.so.3 /usr/lib/*-linux-gnu/libcrypto.so.3 /runtime-libs/
+FROM ${BLL_RUNTIME_IMAGE} AS runtime
+WORKDIR /app
+COPY --from=builder /build/v2/target/release/sensing-server /app/sensing-server.bin
+COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=builder /runtime-libs/ /app/lib/
+COPY --from=builder /usr/share/doc/libssl3/copyright /app/lib/OpenSSL-copyright
+ENV LD_LIBRARY_PATH=/app/lib
+COPY --from=builder /build/ui/ /app/ui/
+COPY --from=builder /build/LICENSE /build/LICENSE.md /app/
+COPY --from=builder /build/packaging/bll/launch.sh /app/launch.sh
+COPY packaging/bll/SOURCE.json /app/SOURCE.json
+RUN chmod -R a+rX /app/ui && chmod 0444 /app/SOURCE.json && chmod 0555 /app/launch.sh /app/sensing-server.bin && \
+    test -f /app/ui/index.html && test -f /app/ui/observatory.html && \
+    test -f /app/ui/pose-fusion.html && test -f /app/ui/viz.html
+# Fail the actual Linux build on any remaining missing shared library.
+RUN ldd /app/sensing-server.bin > /app/linked-libraries.txt && \
+    ! grep -q 'not found' /app/linked-libraries.txt
+USER 10001:10001
+ENV BLL_PACKAGE_ROOT=/app BLL_BIND_ADDR=0.0.0.0 \
+    BLL_DATA_DIR=/var/lib/bll/runtime BLL_CAD_PROFILE_DIR=/var/lib/bll/profiles \
+    MODELS_DIR=/var/lib/bll/models
+ENTRYPOINT ["/app/launch.sh"]
+CMD []

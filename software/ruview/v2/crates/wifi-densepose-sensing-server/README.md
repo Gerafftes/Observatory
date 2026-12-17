@@ -1,8 +1,14 @@
-# wifi-densepose-sensing-server – public documentation
+# wifi-densepose-sensing-server
 
-The Sensing server receives CSI, keeps experiment/profile/recording state and serves UI/API data. The public [architecture overview](../../../../../docs/software/architecture.md) separates this software surface from positioning evidence. The discrete position classifier uses configured points (legacy P01–P09); its existence does not establish continuous positioning.
+This package contains the [server binary](src/main.rs) and a [library](src/lib.rs). The browser API is assembled in [routes.rs](src/routes.rs). The [architecture overview](../../../../../docs/software/architecture.md) connects these entry points to the firmware, UI and experiment workflow.
 
-The contracts below derive from the bound local source description. The linked [published main source](https://github.com/Gerafftes/Observatory/blob/028f9d3f2703e1f3610e856f48fa0a709647818b/software/ruview/v2/crates/wifi-densepose-sensing-server/src/main.rs) has a verified immutable public file-object binding. No server, build, device or API call was executed for this documentation.
+| Surface | Handler in this checkout |
+| --- | --- |
+| Raw capture | [recording_routes.rs](src/recording_routes.rs) lists, starts, stops and deletes recordings. [raw_csi_recording.rs](src/raw_csi_recording.rs) validates recording identifiers and frames. |
+| Model metadata | [model_routes.rs](src/model_routes.rs) resolves model files under `MODELS_DIR` or `data/models`. Loading an identifier changes server state. This response alone establishes no inference quality. |
+| Browser training | [training_routes.rs](src/training_routes.rs) returns `unavailable` and disabled capabilities for `GET /api/v1/train/status`. Start, stop, pretraining, LoRA training and the progress endpoint return HTTP 501. Offline training and the experiment workflow have separate entry points. |
+
+The [older domain model](../../../docs/ddd/sensing-server-domain-model.md) and [ADR-043](../../../docs/adr/ADR-043-sensing-server-ui-api-completion.md) describe an earlier design. Their handler filenames are historical. The contract above follows the mounted routes. [ADR-155](../../../docs/adr/ADR-155-nn-training-beyond-sota.md) separately discusses the training metrics and the uncompiled API draft.
 
 ## RX reception diagnostics
 
@@ -59,7 +65,7 @@ are hidden as historical data, including an off-grid-only RX with no recent
 accepted grid frame. The existing `frame_rate_hz` remains a sync-sequence
 rate estimate. Global UDP outcome counters retain their separate semantics.
 
-The JSON example above is synthetic. Original API/UI fixtures and test programs belong to the complete source project; they are not shipped or executed in this documentation set.
+The JSON example is synthetic. The [UI tests](../../../ui/tests/csi-reception.test.mjs) and [server state tests](src/state.rs) exercise reception and freshness.
 
 ### Separate CAD profiles from RX run data
 
@@ -76,6 +82,8 @@ For the next regular server start, pass both storage roots explicitly:
 independently of the RX runtime directory, UI copy or launch working directory.
 A missing directory/database is rejected; catalogue errors never select an old
 RX profile instead. Omitting the flag retains the previous single-store behavior.
+
+Raw CSI files use `data/recordings` **relative to the process working directory**. Changing `--data-dir` alone leaves that path unchanged. Use an isolated working directory for the demo.
 
 Runs, artifacts and calibration files remain under `--data-dir`. Creating a run
 or registering a calibration pins only its explicitly bound profile revision in
@@ -96,7 +104,7 @@ check or hardware acceptance.
 
 Use the [isolated simulation guide](../../../../../docs/setup/installation.md#simulation-starten), with loopback, a separate runtime directory, `--rx-session-only`, `--server-control-port 0` and `--no-edge-registry`. The browser control-port parameter is part of that guide. A simulated source alone does not disable all hardware-related helpers.
 
-A complete appropriate source checkout is required for running or testing the server. This documentation snapshot contains no executable source package, binaries, private configuration or database. Profile catalog creation, fresh-clone builds, real installation, radar and positioning acceptance remain separate evidence. [Project status](../../../../../docs/project/status.md) and [results](../../../../../docs/research/results.md) preserve those limits.
+The [verification record](../../../../../docs/project/pruefstand.md) separates local software tests from the earlier isolated demo. [Project status](../../../../../docs/project/status.md) and [results](../../../../../docs/research/results.md) cover hardware and positioning evidence.
 
 ## Explicitly unrecorded cabling in setup schemas v5 and v6
 

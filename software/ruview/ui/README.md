@@ -2,6 +2,11 @@
 
 A modular, modern web interface for the WiFi DensePose human tracking system. Provides real-time monitoring, WiFi sensing visualization, and pose estimation from CSI (Channel State Information).
 
+Für Observatory beginnen die [Benutzeranleitung](../../../docs/user-guide/interface.md)
+und der [isolierte lokale Demo-Aufruf](../../../docs/setup/installation.md) mit
+dem aktuellen Dokumentationsstand. Die folgende Übersicht beschreibt auch
+Upstream-Funktionen und ersetzt keine Observatory-Abnahme.
+
 ## Architecture
 
 The UI follows a modular architecture with clear separation of concerns:
@@ -130,7 +135,7 @@ Der vollständige Ablauf für Setup, Software-only-Demo, mmWave-Kalibrierung,
 Blindtest und Hardware-Abnahme steht in
 [`observatory/EXPERIMENT_SETUP_GUIDE.md`](observatory/EXPERIMENT_SETUP_GUIDE.md).
 
-### With Docker (recommended)
+### With the upstream Docker configuration
 ```bash
 cd docker/
 
@@ -140,23 +145,24 @@ docker-compose up
 # Force real ESP32 data
 CSI_SOURCE=esp32 docker-compose up
 
-# Force simulation (no hardware needed)
-CSI_SOURCE=simulated docker-compose up
 ```
 Open http://localhost:3000/ui/index.html
+
+The commands above leave mmWave services enabled. The separate
+[Observatory packages](../packaging/bll/README.md) use a network-disabled Compose profile. For the isolated demo, use the
+[simulation guide](../../../docs/setup/installation.md#simulation-starten) (German).
 
 ### With local Rust binary
 ```bash
 cd v2
 cargo build -p wifi-densepose-sensing-server --no-default-features
 
-# Run with simulated data
-target/debug/sensing-server --source simulated --tick-ms 100 --ui-path ../ui --http-port 3000
-
 # Run with real ESP32
 target/debug/sensing-server --source esp32 --tick-ms 100 --ui-path ../ui --http-port 3000
 ```
 Open http://localhost:3000/ui/index.html
+
+For simulated data, use the isolated simulation guide linked above.
 
 ### Browser plus local Control Helper
 

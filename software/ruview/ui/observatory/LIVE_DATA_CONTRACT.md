@@ -1,10 +1,6 @@
 # Observatory live data contract
 
-Public presentation of the recorded discrete-display contract. This is a software contract, not a fresh hardware or positioning acceptance. The implementation/test filenames below refer to the complete source project, not files shipped in this documentation-only set.
-
-This document records what Observatory may present as a real ESP32
-measurement. It is intentionally stricter than accepting any data that arrives
-through an open WebSocket.
+This contract defines what the Observatory view may display as a real ESP32 measurement. A connected WebSocket alone is insufficient. See the [project status](../../../../docs/project/status.md) for the separate field evidence.
 
 ## Source and freshness states
 
@@ -54,15 +50,14 @@ exact hardware position gate fails.
 
 ## Documented regression command
 
-The command belongs to the full source project. It was not run for this documentation assembly; the following case list describes its recorded scope.
-
-Run:
+Run both offline checks from `software/ruview`.
 
 ```sh
 node ui/observatory/tests/live-sensing-contract.test.mjs
+node ui/observatory/tests/hud-live-state.test.mjs
 ```
 
-The test covers open-without-frame, spoofed sources, timeout, disconnect,
+The contract test covers open-without-frame, spoofed sources, timeout, disconnect,
 simulation, invalid geometry, coarse-only persons/localization, presence
 false, an exact `P01`-`P09` position, and signal-field validation.
 
