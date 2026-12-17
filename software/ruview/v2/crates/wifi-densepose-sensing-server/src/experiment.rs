@@ -1783,11 +1783,11 @@ fn normalize_profile_document(document: &Value) -> Result<Value, String> {
                 .get("id")
                 .and_then(Value::as_str)
                 .filter(|id| {
-                    id.strip_prefix('A').is_some_and(|digits| {
+                    id.strip_prefix(['A', 'J']).is_some_and(|digits| {
                         digits.len() >= 2 && digits.bytes().all(|digit| digit.is_ascii_digit())
                     })
                 })
-                .ok_or_else(|| format!("acceptance_points[{index}].id must be like A01"))?;
+                .ok_or_else(|| format!("acceptance_points[{index}].id must be like A01 or J01"))?;
             if !ids.insert(id) {
                 return Err(format!("acceptance_points contains duplicate id {id}"));
             }
@@ -2418,11 +2418,15 @@ mod tests {
 
         document["acceptance_points"] = json!([
             {"id": "A01", "coordinates_m": [1.25, 0.0, 2.0]},
-            {"id": "A02", "coordinates_m": [4.02, 2.59, 3.44]}
+            {"id": "A02", "coordinates_m": [4.02, 2.59, 3.44]},
+            {"id": "J01", "coordinates_m": [1.65, 0.0, 1.35]}
         ]);
         let normalized =
             normalize_profile_document(&document).expect("normalize acceptance points");
-        assert_eq!(normalized["acceptance_points"], document["acceptance_points"]);
+        assert_eq!(
+            normalized["acceptance_points"],
+            document["acceptance_points"]
+        );
         assert_eq!(normalized["points"], document["points"]);
         assert_eq!(
             profile_context_sha256(&normalized).unwrap(),
@@ -2447,12 +2451,12 @@ mod tests {
                 "{error}"
             );
         }
-        let valid_point = json!({"id": "A01", "coordinates_m": [1.25, 0.0, 2.0]});
-        for points in [
-            Value::Null,
-            json!([{"id": "RX1", "coordinates_m": [1, 0, 1]}]),
-            json!([valid_point, valid_point]),
-        ] {
+        for id in ["RX1", "J1", "J０１", "j01", "J01\n"] {
+            document["acceptance_points"] = json!([{"id": id, "coordinates_m": [1, 0, 1]}]);
+            assert!(normalize_profile_document(&document).is_err(), "{id:?}");
+        }
+        let valid_point = json!({"id": "J01", "coordinates_m": [1.65, 0.0, 1.35]});
+        for points in [Value::Null, json!([valid_point, valid_point])] {
             document["acceptance_points"] = points;
             assert!(normalize_profile_document(&document).is_err());
         }

@@ -1752,7 +1752,7 @@ export class ObservatoryControlCenter {
         : transformSync?.status === 'failed'
           ? `Profile gespeichert, serverseitige mmWave-Zuordnung fehlgeschlagen: ${transformSync.error || 'Fehler beim Anwenden des Profils'}`
           : transformSync?.status === 'skipped' && transformSync.reason
-            ? `Profile gespeichert; mmWave-Profil nicht angewendet: ${transformSync.reason}`
+            ? 'Profil gespeichert. Der laufende Messaufbau behält seine versiegelte Geometrie.'
           : `Profile gespeichert: ${profile.profile_sha256.slice(0, 16)}…`;
       await this.refresh({ quiet: true, allowWhileBusy: true });
     } catch (error) {

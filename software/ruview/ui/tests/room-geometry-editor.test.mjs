@@ -872,14 +872,16 @@ test('wall distance rejects adjacent walls and a shrink that would invalidate a 
 test('acceptance-point validation requires unique IDs and numeric coordinates inside every room axis', () => {
   const profile = defaultSetupProfileDocument();
   const valid = { id: 'A01', coordinates_m: [1.25, 0, 1.75] };
+  const j01 = { id: 'J01', coordinates_m: [1.65, 0, 1.35] };
   for (const acceptance_points of [
-    null, {}, [null], [valid, valid], [{ ...valid, id: 'RX1' }],
+    null, {}, [null], [valid, valid], [j01, j01],
+    ...['RX1', 'J1', 'J０１', 'j01', 'J01\n'].map((id) => [{ ...j01, id }]),
     ...[[-0.01, 0, 1], [0, 2.60, 1], [0, 0, 3.45], [0, null, 1], [0, 0], ['1', 0, 1]]
       .map((coordinates_m) => [{ ...valid, coordinates_m }]),
   ]) {
     assert.equal(validateGeometryDraft({ ...profile, acceptance_points }).valid, false);
   }
-  const withPoint = { ...profile, acceptance_points: [valid] };
+  const withPoint = { ...profile, acceptance_points: [valid, j01] };
   assert.equal(validateGeometryDraft(withPoint).valid, true);
   assert.match(setMarkerWallDistance(withPoint, 'A01', 'WALL_X0', -0.01).error, /außerhalb des Raums/);
 });

@@ -20,7 +20,7 @@ const EDITABLE_IDS = ['TX', 'RX1', 'RX2', 'RX3', 'RX4', ...MMWAVE_IDS];
 const CALIBRATION_DEVICE_IDS = ['TX', 'RX1', 'RX2', 'RX3', 'RX4'];
 const CALIBRATION_IDS = CALIBRATION_DEVICE_IDS.map((id) => `${id}_CALIBRATION`);
 const WALL_IDS = ['WALL_X0', 'WALL_XMAX', 'WALL_Z0', 'WALL_ZMAX'];
-const ACCEPTANCE_POINT_ID = /^A[0-9]{2,}$/;
+const ACCEPTANCE_POINT_ID = /^[AJ][0-9]{2,}$/;
 const PLACEMENT_EPSILON = 0.000001;
 
 const WALL_LABELS = Object.freeze({
@@ -610,7 +610,7 @@ export function validateGeometryDraft(document) {
   const acceptanceIds = new Set();
   for (const point of acceptancePoints(document)) {
     if (typeof point?.id !== 'string' || !ACCEPTANCE_POINT_ID.test(point.id) || acceptanceIds.has(point.id)) {
-      errors.push('Abnahmepunkte brauchen eindeutige IDs wie A01.');
+      errors.push('Abnahmepunkte brauchen eindeutige Kennungen wie A01 oder J01.');
       continue;
     }
     acceptanceIds.add(point.id);
@@ -775,12 +775,14 @@ function markerMarkup(entity, room, selectedIds, radius) {
   const handleAttributes = calibration
     ? `data-calibration-handle data-calibration-id="${escapeHTML(entity.id)}"`
     : `data-geometry-handle data-geometry-id="${escapeHTML(entity.id)}"`;
-  const deviceLabel = deviceIdentity(entity.deviceId || entity.id)?.id || entity.deviceId || entity.id;
+  const identity = deviceIdentity(entity.deviceId || entity.id);
+  const deviceLabel = identity?.id || entity.deviceId || entity.id;
   const markerLabel = calibration ? `${deviceLabel} Kalibrierstandpunkt` : deviceLabel;
   const markerText = calibration ? `${deviceLabel}·K` : deviceLabel;
-  const identityStyle = MMWAVE_COLORS[entity.id] || deviceIdentity(entity.deviceId || entity.id)
-    ? `style="--device-color:${MMWAVE_COLORS[entity.id] || deviceColor(entity.deviceId || entity.id)}"`
-    : '';
+  const color = kind === 'acceptance' && entity.id.startsWith('J')
+    ? '#a21667'
+    : MMWAVE_COLORS[entity.id] || identity?.color;
+  const identityStyle = color ? `style="--device-color:${color}"` : '';
   return `
     <g class="occ-cad-marker occ-cad-marker-${kind} occ-cad-marker-${colorClass} ${entity.explicit === false ? 'is-fallback' : ''} ${selected ? 'is-selected' : ''}"
        ${handleAttributes}
@@ -1192,6 +1194,10 @@ export class RoomGeometryEditor {
       this.render();
       return;
     }
+    if (action === 'rename-acceptance-point') {
+      this._renameAcceptancePoint();
+      return;
+    }
     if (action === 'swap-distance-roles') {
       const selected = this._selectedEntities();
       if (selected.length === 2 && selected.every((entity) => isDistanceMarker(this.document, entity.id))) {
@@ -1335,6 +1341,23 @@ export class RoomGeometryEditor {
     this._emitChange();
   }
 
+  _renameAcceptancePoint() {
+    const input = this.container.querySelector('[data-cad-acceptance-id]');
+    const point = acceptancePoint(this.document, this.selectedId);
+    if (!input || !point) return;
+    const id = input.value;
+    input.setCustomValidity('');
+    if (id === point.id) return;
+    if (!ACCEPTANCE_POINT_ID.test(id) || acceptancePoint(this.document, id)) {
+      input.setCustomValidity('Gib eine eindeutige Kennung wie A01 oder J01 ein.');
+      input.reportValidity();
+      return;
+    }
+    point.id = id;
+    this._select(id);
+    this._emitChange();
+  }
+
   _svgPoint(event) {
     const svg = this.container.querySelector('[data-cad-svg]');
     if (!svg) return null;
@@ -1415,6 +1438,11 @@ export class RoomGeometryEditor {
 
   _handleKeyDown(event) {
     this._ignoreSelectionClick = false;
+    if (event.key === 'Enter' && event.target.closest?.('[data-cad-acceptance-id]')) {
+      event.preventDefault();
+      this._renameAcceptancePoint();
+      return;
+    }
     if (event.key === 'Enter' && event.target.closest?.('[data-cad-wall-angle-input]')) {
       event.preventDefault();
       this._setSelectedWallAngle();
@@ -1935,7 +1963,10 @@ export class RoomGeometryEditor {
       ? `<div class="occ-cad-inspector-section"><span class="occ-cad-section-label">${escapeHTML(coordinateMarker.id)} [x / y / z] m</span><div class="occ-cad-dimension-grid">${inspectorInput('x', selectedPosition[0], `${coordinateMarker.id}.0`)}${inspectorInput('y', selectedPosition[1], `${coordinateMarker.id}.1`)}${inspectorInput('z', selectedPosition[2], `${coordinateMarker.id}.2`)}</div></div>`
       : `<div class="occ-cad-inspector-section"><span class="occ-cad-section-label">${escapeHTML(selectionLabel)}</span><p class="occ-cad-helper">Mit Shift zwei Marker, einen Marker und eine Wand oder zwei gegenüberliegende Wände auswählen.</p></div>`;
     const acceptanceMarkup = selectedEntities.filter((entity) => entity.role === 'acceptance').map((entity) =>
-      `<div class="occ-cad-inspector-section"><span class="occ-cad-section-label">${entity.id} · Wandabstände</span>
+      `<div class="occ-cad-inspector-section">
+        ${selectedEntities.length === 1 ? `<label class="occ-cad-input"><span>Kennung</span><input type="text" data-cad-acceptance-id value="${escapeHTML(entity.id)}"></label>
+        <button type="button" class="occ-button occ-button-quiet" data-cad-action="rename-acceptance-point">Kennung übernehmen</button>` : ''}
+        <span class="occ-cad-section-label">${entity.id} · Wandabstände</span>
         <div class="occ-cad-distance-selection">${WALL_IDS.map((id) => `<span>${wallLabel(id)} · <strong data-cad-acceptance-distance="${entity.id}.${id}">${formatNumber(markerWallDistance(entity.position_m, id, room))} m</strong></span>`).join('')}</div>
         ${selectedEntities.length === 1 ? '<p class="occ-cad-helper">Mit Shift eine X- oder Z-Wand wählen und den gemessenen Abstand setzen.</p>' : ''}
       </div>`).join('');
