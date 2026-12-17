@@ -9,7 +9,9 @@ Diese Übersicht trennt beobachtete technische Ergebnisse von offenen Leistungsn
 | mmWave-Transport | Im dokumentierten 60-s-Fenster mit Firmware 0.1.6 wurde keine verlorene Sequenz ausgewiesen. | Zwei bereitgestellte Vergleichsfenster; keine allgemeine Verlustfreiheit oder Genauigkeitsabnahme. [Bericht](../../experiment-reports/2026-09-20_mmwave-sequenzverlustvergleich/README.md) |
 | Vier RX und RX1↔RX4 | Am 29. Oktober: Basis 173/173 gemeinsame Fenster; Paarlauf in beiden Richtungen 293/293 Fenster. | Datenqualität und technischer Paartest; Positionsnutzen und Vier-RX-Mesh offen. [Abschluss vom 29. Oktober](../project/rx-unified-tag14-result-20261029.md) |
 | 60 Minuten TX-only | Nach Offline-Neubewertung 3.589/3.593 gültige gemeinsame Fenster; die 90-%-Grenze wurde erreicht. | Der ursprüngliche Online-Abschluss schlug fehl; daraus folgt kein globaler Firmware-Freeze. Die detaillierten Laufbelege sind nicht Teil des öffentlichen Repositorys. [Projekt-README](../../README.md#aktueller-validierungsstand) |
-| Kontinuierliche WiFi-Ortung | Entwicklungsziel. | Laufkalibrierung, zwei geprüfte Radare und unabhängige Blindabnahme sind als Gesamtfunktion nicht belegt. |
+| Wiederanlauf des Messaufbaus | Am 25. November bestand die formale Prüfung für die damaligen Geräte- und Hoststarts. | Nach dem RX1-Neustart blieb eine neue vollständige Prüfung offen. [Chronologie](../project/status.md) |
+| TX-Paketzuordnung | Der separate V5-Entwicklungsstand ordnete 65.814 von 68.991 Testzeilen korrekt zu. | Kein realer Abdeckungsnachweis. [Grenzen der V4-Aufnahmen](../software/csi.md) |
+| Kontinuierliche WiFi-Ortung | Ein getrennter Prototyp wurde offline mit Dateien geprüft. | Für die freie Bewegung fehlen noch die gemeinsame Radarreferenz und ein unabhängiger realer Blindtest. [Positionierung](../software/positioning.md) |
 
 Historische Fehlversuche und widersprüchlich wirkende Zwischenstände bleiben mit Datum und jeweiligen Bedingungen erhalten. Ein späterer erfolgreicher Lauf ändert nicht rückwirkend das Ergebnis eines früheren Laufs. Messungen, Offlineauswertungen, Simulation und Softwaretests sind unterschiedliche Evidenzklassen.
 

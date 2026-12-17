@@ -17,10 +17,7 @@ independent reference.
 
 **[View Observatory on Stardance](https://stardance.hackclub.com/projects/25673)**
 
-There is currently no public live demo: real measurements require the fixed
-local room setup with TX, RX1 through RX4, and the reference sensor. The
-[current technical handoff](08-aktueller-arbeitsstand-d6-und-position.md)
-documents what has been verified and which hardware gate comes next.
+The [current project status](../../docs/project/status.md) distinguishes recorded operation, offline tests and outstanding acceptance checks. Earlier experiments below refer to their respective setups.
 
 > **You are being sensed.**
 >
@@ -42,27 +39,9 @@ documents what has been verified and which hardware gate comes next.
 
 ## Quick start
 
-This repository contains the project report and requires no build step:
+This directory contains the adapted code. The [software guide](../README.md) maps the Rust workspace, firmware, browser and analysis tools. Start with the [isolated simulation](../../docs/setup/installation.md) to explore the UI without sensors. A complete measurement setup has additional requirements.
 
-```bash
-git clone https://github.com/Gerafftes/Observatory.git
-cd Observatory
-```
-
-For a first reproducible check, open the technical handoff and follow its
-setup and preflight gates. This documentation repository has no local runtime
-to install.
-
-The three most important entry points are:
-
-1. [Current D6/mmWave status](08-aktueller-arbeitsstand-d6-und-position.md)
-2. [Result reports](results/)
-3. [PCB-01 manufacturing files](../../hardware/pcb-01/)
-
-The RX firmware and sensing server are based on the separate upstream project
-[ruvnet/RuView](https://github.com/ruvnet/RuView). The local project changes
-are documented in
-[`06-ruview-anpassungen.md`](06-ruview-anpassungen.md).
+The [earlier D6 handoff](08-aktueller-arbeitsstand-d6-und-position.md), [result reports](results/) and [RuView adaptations](06-ruview-anpassungen.md) document earlier experiments. See [project status](../../docs/project/status.md) for the later setup with two planned radar references.
 
 ## What Observatory can do
 
@@ -80,15 +59,14 @@ are documented in
 
 ## Local checks (optional)
 
-This documentation repository has no local runtime to install. The included
-offline evaluation test can be run with Python 3:
+From `software/ruview`, use Python 3.15 and Node.js to test the replay and UI without devices.
 
-```bash
-python3 -m unittest scripts/tests/test_evaluate_d5_replay.py
+```sh
+python3.15 -B -m unittest scripts/tests/test_evaluate_d5_replay.py
+node --test --test-concurrency=1 ui/tests/*.test.mjs
 ```
 
-The check processes no new sensor signals and does not prove live hardware
-quality.
+These checks use recorded or synthetic inputs. Data quality at the measurement site requires separate verification.
 
 ## Research question
 
@@ -97,7 +75,9 @@ patterns in a room, and which physical limitations affect the results?
 
 ## Current validation status
 
-**As of August 30, 2026**
+[Current project status](../../docs/project/status.md) · [Results and limitations](../../docs/research/results.md)
+
+### Historical experiment results from August 30, 2026
 
 | Area | Status | What this status proves |
 |---|---|---|
@@ -139,7 +119,7 @@ findings. In the pre-patch state, these gaps existed:
   therefore reach the service on another local port through WebSocket and
   state-changing REST requests.
 
-The current source includes mitigations for these findings: ESP32
+The source reviewed at that time includes mitigations for these findings: ESP32
 configuration, WASM, and OTA write surfaces fail closed without a PSK; RVF
 uses real Ed25519 signatures; RuField refuses to start without a
 deployment-specific key; HomeCore accepts only explicitly provisioned tokens;
@@ -244,8 +224,7 @@ physical setup
   and passed strict offline inspection.
 - The first real D5 still-presence live test achieved `0%` still recall. D5
   therefore remains disabled and experimental.
-- Adding the ESP32-C3, PCB, and mmWave hardware later changed the physical
-  setup; the current setup has not yet been sealed as setup v2.
+- Adding the ESP32-C3, PCB and mmWave changed the earlier setup. Each result applies to its recorded configuration.
 
 Key evidence:
 
@@ -292,7 +271,7 @@ German.
 | [`05-erfolge-niederlagen-und-aenderungen.md`](05-erfolge-niederlagen-und-aenderungen.md) | Successes, failures, and changes in direction |
 | [`06-ruview-anpassungen.md`](06-ruview-anpassungen.md) | Local changes to RuView |
 | [`07-screenshot-nachweise.md`](07-screenshot-nachweise.md) | Visual evidence and failure screenshots |
-| [`08-aktueller-arbeitsstand-d6-und-position.md`](08-aktueller-arbeitsstand-d6-und-position.md) | Authoritative D6/mmWave handoff |
+| [`08-aktueller-arbeitsstand-d6-und-position.md`](08-aktueller-arbeitsstand-d6-und-position.md) | Historical D6/mmWave handoff |
 | [`results/`](results/) | Detailed result reports |
 | [`templates/messblatt.md`](../../measurement-templates/messblatt.md) | Measurement-sheet template |
 

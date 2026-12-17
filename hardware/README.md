@@ -17,10 +17,7 @@ die Außenmaße sowie Montagebohrungen der früheren Revisionen bei.
 ![PCB-03 – dokumentierte Top-Ansicht](pcb-03/preview/PCB-03-top.png)
 
 Die [PCB-03-Seite](pcb-03/README.md) hält Geometrie und UART-Zuordnung fest.
-KiCad-Projekte, POC-Schaltpläne, Gerber-/Bohrdaten und Bestellarchive gehören
-in ein separates Hardware-Quellpaket; sie sind in diesem Dokumentationsstand
-nicht enthalten. Die Vorschau belegt weder DRC noch Fertigungs-, Pass- oder
-Geräteabnahme.
+Der [KiCad-Index](KICAD.md) verlinkt die Projekte und POC-Schaltpläne. Für PCB-03 liegen [Fertigungsdaten](pcb-03/gerber/), ein [Bestellarchiv](pcb-03/PCB-03-order-ready.zip) und der [DRC-Bericht vom 6. September 2026](pcb-03/validation/PCB-03-DRC.rpt) vor. Der Bericht nennt keine Verstöße und führt fünf ausgelassene Prüfungen auf. Die tatsächliche Bestückung beider Referenzknoten, ihre Passprobe und die [gemeinsame Radar-Abnahme](../docs/software/mmwave.md) sind getrennt zu belegen.
 
 ## Breadboard-Variante
 

@@ -10,8 +10,14 @@ Starte zum Kennenlernen den Server wie unter [Installation](../setup/installatio
 | Hardware | Zeigt die vom Sensing-Server gemeldeten Nodes und verfügbare Steuerungsbereiche. |
 | Live Demo | Stellt Demo- und Live-Funktionen dar; Datenquelle und Kennzeichnung beachten. |
 | Sensing | Zeigt Sensing-Daten und den Einstieg in den Experimentablauf. |
-| Training | Oberfläche für Trainingsfunktionen; ein UI-Element allein belegt keinen validierten Modelllauf. |
+| Training | Der aktuelle [Server](../../software/ruview/v2/crates/wifi-densepose-sensing-server/src/training_routes.rs) meldet `unavailable`. Trainingsaktionen sind deaktiviert. Für die Positionskalibrierung gilt der Ablauf im Experiment-Cockpit. |
 | Observatory | Separate Visualisierung über den Eintrag im weiteren Menü. |
+
+## CAD und Radar prüfen
+
+Abnahmepunkte tragen eindeutige Kennungen wie `A01` oder `J01`. Im Raumeditor einen einzelnen Punkt auswählen, die Kennung bearbeiten und mit Enter oder **Kennung übernehmen** bestätigen. J-Punkte erscheinen in Magenta. Das gespeicherte Profil ändert die versiegelte Geometrie eines laufenden Versuchs nicht.
+
+Der Radarstatus trennt HTTP-Diagnose und UDP-Empfang. Frische Pakete können trotz fehlender HTTP-Diagnose eintreffen. **Radar nicht verfügbar** bei HTTP 404 ist in der isolierten Simulation zu erwarten. HTTP 403 bedeutet gesperrten Zugriff. Veraltete Antworten aus dem Browsercache dürfen keinen aktuellen Empfang vortäuschen.
 
 ## Ein Experiment vorbereiten
 
@@ -37,4 +43,4 @@ Die separate Observatory-Ansicht unterscheidet unter anderem `CONNECTING`, `LIVE
 
 Bei fehlender Verbindung Server und gewählte Datenquelle prüfen. Fehlende, veraltete oder simulierte Daten nicht als reale Messung ausgeben. Die in der Oberfläche angezeigten Fehlermeldungen und die tatsächliche Datenquelle sind für die Diagnose wichtiger als eine optisch aktive Animation.
 
-Quellen: [UI-Navigation](https://github.com/Gerafftes/Observatory/blob/028f9d3f2703e1f3610e856f48fa0a709647818b/software/ruview/ui/index.html), [Cockpit-Anleitung](../../software/experiment-cockpit.md) und Live-Datenvertrag. Diese Anleitung wurde anhand von Quellen erstellt, nicht durch einen neuen Browser- oder Hardwaretest.
+Die [UI-Navigation](../../software/ruview/ui/index.html), die [Cockpit-Anleitung](../../software/experiment-cockpit.md) und der [Live-Datenvertrag](../../software/ruview/ui/observatory/LIVE_DATA_CONTRACT.md) beschreiben den Ablauf. Die Prüfung dieses Standes verwendete Softwaretests ohne Geräte und ohne interaktiven Browserlauf.

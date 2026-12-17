@@ -9,9 +9,7 @@ ihre gemeinsame Abnahme ist offen. [Zur Hardwareübersicht](../README.md).
 
 ## Aufbau und CAD-Umfang
 
-Die CAD-Datei für den Breadboard-Körper gehört in ein separates
-Hardware-Quellpaket und ist in diesem Dokumentationsstand nicht enthalten.
-Das Foto ersetzt keine Verdrahtungs-, Druck- oder Geräteprüfung.
+Das [STL-Modell des Breadboard-Körpers](Breadboard-Body.stl) ist im Repository enthalten. Es beschreibt den Halter für diesen Aufbau. Das separat beschriebene [ESP32-S3-Gehäuse](../esp32-s3-case/README.md) stammt aus einer anderen Quelle.
 
 <img src="../../project-media/mmwave-breadboard-setup.jpeg" alt="Vorläufiger Breadboard-Aufbau mit HLK-LD2450 und ESP32-C3" width="700">
 

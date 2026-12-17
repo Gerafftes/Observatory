@@ -14,17 +14,29 @@ TX, RX und mmWave verwenden unterschiedliche Firmware und Geräteprofile. Diese 
 
 Die gepflegte ESP-IDF-Implementierung und der reproduzierbare Offline-Build stehen in der [TX-Firmwareanleitung](../../software/ruview/firmware/esp32-csi-tx/README.md#reproducible-rebuild-from-a-clean-checkout). Der Build öffnet und beschreibt kein Gerät.
 
+Die [TX-Versionsdatei](../../software/ruview/firmware/esp32-csi-tx/version.txt) nennt `1.0.0`. Der [Builder](../../software/ruview/firmware/esp32-csi-tx/tools/build_release.py) nimmt auch ausgewählte Tests, Werkzeuge, die Arduino-Referenz und die TX-README in seinen Quellnachweis auf. Der tatsächlich geprüfte R04-Stand und der spätere Diagnosekandidat haben eigene Buildbelege. [Versionsvergleich](../project/pruefstand.md)
+
 **Bestehender TX1:** Die Migration hat einen gerätegebundenen Plan, ein vorhandenes Layout und einen gesonderten Rückweg. Die TX-Anleitung warnt ausdrücklich vor generischem `idf.py flash`, einem zusammengeführten Vollimage und `erase-flash` für diese Migration. Der interne Plan bleibt die lokale Arbeitsgrundlage.
 
 **Neues TX-Board:** Ein neuer Satz Identitäten und Netzwerkdaten ist erforderlich. Die TX-Anleitung bezeichnet die initiale NVS-Erstellung und die Hardwareabnahme eines neuen Boards ausdrücklich als offen. Deshalb lässt sich aus dem vorhandenen Migrationswerkzeug noch kein vollständiger Erstinstallationsbefehl ableiten.
 
 ## RX1–RX4 – CSI-Empfänger
 
-Die [RX-Firmwareanleitung](../../software/ruview/firmware/esp32-csi-node/README.md) enthält ältere allgemeine Build- und Flashwege. Dort genannte Legacy-Binärdateien sind für kontrollierte Lokalisierungs- oder D5/D6-Messungen ausdrücklich ungeeignet. Ihre Flashgrößen, Partitionen und Offsets dürfen nicht ungeprüft auf ein anderes Image oder einen bestehenden RX übertragen werden.
+Die [RX-Firmwareanleitung](../../software/ruview/firmware/esp32-csi-node/README.md) unterscheidet archivierte Images, den normalen Projektbuild und die gemeinsame Mess-App.
 
-Im lokalen Arbeitsstand existiert ein separater Builder `build_rx_release.py` für die gemeinsame RX-App. Er bindet Quellen und ESP-IDF-Version, baut zweimal und beschreibt kein Gerät. Dieser Builder ist gegenwärtig unversioniert; sein Vorhandensein in einem frischen Checkout ist deshalb nicht zugesichert. Ein auf den tatsächlichen Gerätestand abgestimmter öffentlicher Installations- und Rückweg für diese Variante muss noch ausgearbeitet und geprüft werden.
+| Quelle | Bedeutung |
+| --- | --- |
+| [`release_bins/version.txt`](../../software/ruview/firmware/esp32-csi-node/release_bins/version.txt) | Archivstand 0.6.7. Für kontrollierte Lokalisierung und D5/D6 fehlt die spätere TX-Quellenbindung. |
+| [`version.txt`](../../software/ruview/firmware/esp32-csi-node/version.txt) | Der reguläre Projektstand trägt 0.8.0. |
+| [`build_rx_release.py`](../../software/ruview/firmware/esp32-csi-node/build_rx_release.py) | Der versionierte Builder aktiviert `OBSERVATORY_RX_RELEASE`. [CMake](../../software/ruview/firmware/esp32-csi-node/CMakeLists.txt) setzt dafür `rx-unified-1`. Der Builder bindet Quellen und SDK, vergleicht zwei Builds und erzeugt einen Beleg für vier Profile mit Wire-Version 4. |
+| Recovery v2 | Die gespeicherte gemeinsame S3-App ist über ihren Releasebeleg und ihren Hash zugeordnet. Die heutigen Quellen weichen vom damaligen Quellmanifest ab. Ein Neubau benötigt eine eigene Zuordnung. |
+| V5 | Eine separate Entwicklungskopie nutzt ebenfalls den Namen `rx-unified-1`. Sie wurde offline geprüft. Der Name allein identifiziert das Protokoll und das installierte Image nicht. |
+
+[`make rx-release`](../../software/ruview/Makefile) führt über [`install.sh --profile observatory-rx`](../../software/ruview/install.sh) zum Builder. Die Mess-App verwendet [`rx_sources.cmake`](../../software/ruview/firmware/esp32-csi-node/main/rx_sources.cmake). Die Liste der für den Quellnachweis erfassten Dateien ist umfangreicher als diese Übersetzungsliste. Ein Gerätewechsel braucht einen eigenen Plan für bisherigen Zustand und Rückweg. [Releasegrenzen](../project/pruefstand.md)
 
 ## MMWAVE1 und MMWAVE2
+
+In der [versionierten CMake-Datei](../../software/ruview/firmware/esp32-mmwave-node/CMakeLists.txt) steht 0.1.11. Der separate lokale Entwicklungsstand 0.1.12 enthält Änderungen für den Wiederanlauf. Die Zuordnung zu den tatsächlich installierten Images beider Träger ist separat zu belegen. Für MMWAVE2 blieb die vollständige Installationsabnahme der Revision R03 offen, obwohl App und HTTP geprüft wurden. [Mess- und Abnahmegrenzen](../software/mmwave.md)
 
 Die [mmWave-Firmwareanleitung](../../software/ruview/firmware/esp32-mmwave-node/README.md#mmwave1-and-mmwave2-upload) beschreibt ESP-IDF 5.4, getrennte Konfiguration und Builds für beide stabilen Node-IDs sowie die erste USB-Installation. WLAN-Zugang, Serverziel und OTA-Token sind gerätespezifisch und privat zu behandeln.
 

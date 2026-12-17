@@ -8,6 +8,17 @@ Die Firmware überträgt Radarziel-Slots mit Knotenidentität und Zeitinformatio
 
 Für eine verwendbare Referenz müssen Sensorzuordnung, Montagepunkt, Blickrichtung, Links-/Rechts-Spiegelung und Zeitbezug überprüft werden. Die Firmwareanleitung empfiehlt, die Transformation an mehreren vermessenen Bodenmarkierungen zu prüfen. Eine plausible Vorschau ersetzt diese Prüfung nicht.
 
+## Welche Prüfungen noch fehlen
+
+Der [Wiederanlauf vom 25. November](../project/status.md) belegt die Rückkehr der Radarträger in diesem Messfenster. Für MMWAVE2 bestätigten separate Prüfungen App, HTTP und Transport. Die vollständige Installationsabnahme der Revision R03 blieb wegen 99 abweichender geschützter Bytes offen. Der [Firmwarestand](../setup/firmware.md#mmwave1-und-mmwave2) ist von der Genauigkeit der Messung zu trennen.
+
+| Schritt | Zweck und Stand |
+| --- | --- |
+| R06 | Orientierung und horizontale Spiegelung von MMWAVE1 an bekannten Punkten prüfen. Der Kontextabgleich stoppte vor der Beobachtung nach einem Neustart von RX1. Ein passender neuer N2-Lauf fehlt. |
+| R08 | Referenzpunkte, Transform und Bewertungsregeln vor Sichtung der Messdaten festlegen. Vorbereitete Bodenmarkierungen allein ergeben keine Abnahme. |
+| R09–R11 | Die gebundene Messreihe erfassen, beide Sensoren einzeln und anschließend gemeinsam in Raum und Zeit prüfen. |
+| R12 / G2 | Die zwei Einzelprüfungen und den gemeinsamen Vergleich bewerten. Der belegte Stand ist 0 von 3. |
+
 ## Kalibrierung und Blindtest trennen
 
 Radardaten können synchronisierte Trainingsbeispiele beschriften, sobald die Referenz selbst geprüft ist. Für einen Blindvergleich wird das WiFi-Modell vorher eingefroren; Radardaten dienen anschließend als getrennte Vergleichswahrheit. Eine im UI sichtbare Radarposition ist keine vom WiFi-Modell geschätzte Position.

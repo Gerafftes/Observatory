@@ -17,10 +17,7 @@ of the earlier revisions.
 ![PCB-03 documented top view](pcb-03/preview/PCB-03-top.png)
 
 The [PCB-03 page](pcb-03/README.md) records geometry and UART mapping.
-KiCad projects, POC schematics, Gerber/drill data, and ordering archives belong
-to a separate hardware source package; they are not included in this
-documentation snapshot. The preview establishes no DRC, manufacturing, fit,
-or device acceptance result.
+The [KiCad index](KICAD.md) links to the board projects and proof-of-concept schematics. PCB-03 includes [manufacturing files](pcb-03/gerber/), an [ordering archive](pcb-03/PCB-03-order-ready.zip) and a [DRC report dated September 6, 2026](pcb-03/validation/PCB-03-DRC.rpt). It lists zero violations and five ignored checks. The current assembly of both nodes, enclosure fit and [joint radar qualification](../docs/software/mmwave.md) require separate evidence.
 
 ## Breadboard variant
 

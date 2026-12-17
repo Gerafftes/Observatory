@@ -28,6 +28,7 @@ cd /pfad/zum/lokalen/Observatory/software/ruview/v2 &&
 observatory_v2="$PWD" &&
 demo_dir="$(mktemp -d "${TMPDIR:-/tmp}/observatory-demo.XXXXXX")" &&
 cd "$demo_dir" &&
+MODELS_DIR="$demo_dir/data/models" \
 WDP_RUFIELD_SIGNING_SEED="$(openssl rand -hex 32)" \
   cargo run --manifest-path "$observatory_v2/Cargo.toml" \
   --target-dir "$demo_dir/target" \
@@ -59,6 +60,10 @@ Die Simulation belegt weder angeschlossene Sensoren noch eine Messung oder Posit
 
 Ein vollständig reproduzierbarer allgemeiner Erstinstallationsweg für alle TX-, RX- und Radarknoten ist derzeit nicht nachgewiesen. Die Firmwareseite benennt die offenen Teile und die vorhandenen komponentenspezifischen Anleitungen.
 
+### Stromversorgung und Transport
+
+TX1 am Messplatz durchgehend separat versorgen. Ein USB-Datenkabel kann einen Reset auslösen. Für den gemeinsamen Lauf müssen auch alle vier RX und beide Radarträger versorgt sein. Die CSI-Empfänger liefern an UDP 5005. Jeder Radarträger übernimmt LD2450-Frames über UART und sendet sie an UDP 55010. Vor einer Aufnahme die konfigurierten Ziele und die Aktualität der Daten prüfen. [Radar-Datenweg](../software/mmwave.md)
+
 ## Umfang der vorhandenen Prüfung
 
 Beim Schnellstarttest meldete die Status-API simulierte Daten, die
@@ -70,23 +75,17 @@ der Port-0-Abbruch im [Steuerungshelfer](https://github.com/Gerafftes/Observator
 und der URL-Parameter im [Browser-Steuerungsdienst](https://github.com/Gerafftes/Observatory/blob/028f9d3f2703e1f3610e856f48fa0a709647818b/software/ruview/ui/services/server-control.service.js)
 nachvollziehbar.
 
+### Wo der Server Daten ablegt
+
+| Daten | Maßgeblicher Pfad |
+| --- | --- |
+| Experimentdatenbank, Konfiguration und Kalibrierung | `--data-dir`. Ohne Angabe leitet der Server das Verzeichnis vom UI-Pfad ab. |
+| Rohaufnahmen und Begleitdateien | [`recording_routes.rs`](../../software/ruview/v2/crates/wifi-densepose-sensing-server/src/recording_routes.rs) verwendet `data/recordings` relativ zum **Arbeitsverzeichnis**. Daher wechselt die Demo vor dem Start in das neue Verzeichnis. |
+| Modelle | [`MODELS_DIR`](../../software/ruview/v2/crates/wifi-densepose-sensing-server/src/model_routes.rs) oder standardmäßig `data/models` relativ zum Arbeitsverzeichnis. Die Demo setzt die Variable ausdrücklich für diesen Start. |
+| Separater CAD-Katalog | Optional `--cad-profile-dir` mit absolutem Pfad zu einem bestehenden Katalog. Ohne Angabe verwendet die Demo den gemeinsamen Laufbestand. [CAD-Vertrag](../../software/ruview/v2/crates/wifi-densepose-sensing-server/README.md#separate-cad-profiles-from-rx-run-data) |
+
 ## Docker und Homebrew
 
-Es gibt eine **separate lokale Offline-Vorbereitung vom 1. November 2026**
-(`packaging-docker-homebrew-20261101-run02`), keine integrierte oder veröffentlichte
-Installationsmethode. Deren Bericht und Paketvertrag dokumentieren Offlineprüfungen
-für Startargumente, Guards, UI-Staging und den Ausschluss privater Dateien aus
-einem synthetischen Docker-Kontext. Ein vorhandenes natives Binary wurde für
-Staging und `--help` verwendet; in dieser Lieferung erfolgte kein neuer Build.
-Beim Dokumentationsabgleich am 2. November lieferte dieses externe Binary mit
-`--help` erneut beide Isolierungsoptionen. Es wurde dabei kein Server gestartet.
+Die [Paketvorlagen](../../software/ruview/packaging/bll/README.md) verwenden denselben geprüften Quellbestand für den Server und die Oberfläche. Die Anleitung beschreibt das Erzeugen des lokalen Quellarchivs, die Homebrew-Formula und den netzlosen Docker-Build. Compose veröffentlicht keine Ports. Für den Browser eignet sich die [isolierte Simulation](#simulation-starten).
 
-Ein Linux-Docker-Image samt BuildKit-, Link- und Laufzeitprüfung sowie eine echte
-Homebrew-Installation mit Upgrade/Entfernung und einem zweiten Rechner stehen
-aus. Die Docker-Vorlage ist netzlos und veröffentlicht keine Ports; sie bietet
-noch keinen Browserzugang zu einem laufenden System. Laufdaten, dauerhafter
-CAD-Katalog und Modelle haben getrennte externe Pfade. Die Einrichtung eines
-neuen leeren CAD-Katalogs ist offen. Daraus folgt keine Paket-, Hardware- oder
-Radarabnahme. Bericht, Paketvertrag und ihre Hashbindungen sind in der privaten
-Übergabe zu diesem Dokumentationsabgleich verzeichnet; die Lieferung wird hier
-nicht übernommen.
+Es gibt hier kein fertiges Image und keine Homebrew-Bottle. Die Linux-Laufzeit und eine vollständige Installation mit Upgrade auf einem zweiten Mac bleiben offen. Beide Vorlagen benötigen bereits vorbereitete lokale Abhängigkeiten und einen separaten CAD-Katalog.

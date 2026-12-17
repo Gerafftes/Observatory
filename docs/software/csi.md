@@ -9,6 +9,14 @@ Channel State Information (CSI) beschreibt den Einfluss des Funkkanals auf empfa
 3. Der Server ordnet Quellen und Zeitinformationen zu, prüft Datenqualität und kann Aufnahmen für eine spätere Auswertung speichern.
 4. Eine aufbaugebundene Auswertung verwendet geeignete Daten; fehlende oder mehrdeutige Evidenz darf nicht als sichere Position erscheinen.
 
+## Was sich einer Sendung zuordnen lässt
+
+Bei der gemeinsamen RX-App bezeichnet **V4** den Transport vom Empfänger zum Host. [`CsiProtocolIdentity`](../../software/ruview/v2/crates/wifi-densepose-sensing-server/src/raw_csi_recording.rs) beschreibt den Empfänger. Die Quellenbindung trägt eine Kennung des TX-Filters. RX-Sequenz und Empfängerstart liefern keinen eindeutigen Schlüssel aus TX-Start und TX-Sequenz. Ein fehlender RX-Frame lässt sich daher aus diesen Aufnahmen allein keinem bestimmten TX1-Sendefehler zuweisen.
+
+Davon getrennt ist das **Dateischema**. Neue Frames tragen `schema_version = 2` mit monotoner Hostzeit und zugehöriger Uhrenepoche. Der Leser unterstützt auch Schema 1. Die Dateiendung `.raw-csi.v1.jsonl` und die Formatbezeichnung der [Aufnahmeroute](../../software/ruview/v2/crates/wifi-densepose-sensing-server/src/recording_routes.rs) blieben erhalten. Für die Interpretation zählt das Versionsfeld der Zeile.
+
+Ein separater **V5-Prototyp** bestätigte offline 65.814 Zuordnungen in 68.991 Testzeilen. Es gab keine falsche Zuordnung. Die übrigen 3.177 Zeilen blieben ohne bestätigten Treffer. Das ist ein Ergebnis für die Testfälle. Es sagt nichts über die reale Funkabdeckung aus und ergänzt keinen fehlenden Schlüssel in V4. [Prüfstand und Releasegrenzen](../project/pruefstand.md)
+
 ## Qualität einordnen
 
 Prüfe pro Versuch mindestens Geräte- und Quellbindung, Firmware und Setup, Empfang aller geforderten RX, Datenalter, Zeitbezug, gültige Fenster sowie dokumentierte Lücken und Recorderfehler. Ein Recorder ohne Schreibverluste beweist nicht, dass jedes gesendete Funkpaket angekommen ist. Ebenso ist ein bestandener Transporttest kein Genauigkeitsnachweis.

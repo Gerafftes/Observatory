@@ -1,8 +1,8 @@
 # Quellen zu Wi-Fi-Sensing und Personenerfassung
 
-46 Quellen zu CSI, Radar, Pose, Ortung und Vitalparametern. Die elf Ergänzungen zum TX/RX-Methodenvergleich wurden am 7. November 2026 anhand ihrer Primärquellen geprüft. Die älteren Einträge behalten ihren dokumentierten Prüfstand.
+Quellen zu CSI, Radar, Pose, Ortung und Vitalparametern. Die elf Ergänzungen zum TX/RX-Methodenvergleich wurden am 7. November 2026 anhand ihrer Primärquellen geprüft. Die älteren Einträge behalten ihren dokumentierten Prüfstand.
 
-[TX/RX-Arbeitsplan](#quellen-zum-txrx-arbeitsplan) · [Videos](#videos) · [Quellen nach Thema](#quellen-nach-thema) · [Hintergrundquellen](#hintergrundquellen) · [Prüfstand](#prüfstand)
+[Forschungsradar vom 27. November](#forschungsradar--27-november-2026) · [Weitere Quellen vom 11. und 12. Dezember](#weitere-quellen-vom-11-und-12-dezember-2026) · [TX/RX-Arbeitsplan](#quellen-zum-txrx-arbeitsplan) · [Videos](#videos) · [Quellen nach Thema](#quellen-nach-thema) · [Hintergrundquellen](#hintergrundquellen) · [Prüfstand](#prüfstand)
 
 ## Quellen zum TX/RX-Arbeitsplan
 
@@ -21,6 +21,29 @@ Die folgenden Arbeiten liefern Vergleichsmethoden für Frame-Zuordnung, Uhren un
 | D05 | ESP-IDF v5.4. [UDP-Sendefehler](https://docs.espressif.com/projects/esp-idf/en/v5.4/esp32s3/api-guides/lwip.html#udp-send-failures) · [WLAN-Puffer und Speicherbedarf](https://docs.espressif.com/projects/esp-idf/en/v5.4/esp32s3/api-guides/wifi.html#wi-fi-buffer-configure) | Die Dokumentation beschreibt volle Sendepuffer als Ursache für `ENOMEM` und empfiehlt Fehlerprüfung sowie einen erneuten Versuch nach kurzer Verzögerung. Wirkung und Ressourcenbedarf einer konkreten Pufferkonfiguration benötigen einen eigenen Nachweis. |
 | D06 | [ESP-IDF v5.4: Task Watchdog](https://docs.espressif.com/projects/esp-idf/en/v5.4/esp32s3/api-reference/system/wdts.html#task-watchdog-timer-twdt) | Beschreibt die Überwachung von Tasks, die zu lange nicht abgeben. Für die Zuordnung eines konkreten Resets zu einem Task werden die zugehörigen Diagnosebelege benötigt. |
 | D07 | [Espressif: ESP32-S3 Series Datasheet](https://documentation.espressif.com/esp32_s3_datasheet_en.pdf) | Das WLAN des ESP32-S3 arbeitet bei 2,4 GHz mit 20 oder 40 MHz Kanalbandbreite. Ergebnisse breitbandiger Intel-WLAN-Aufbauten sind deshalb nicht unmittelbar übertragbar. |
+
+## Forschungsradar · 27. November 2026
+
+Ausgabe 04 · Berichtszeitraum 21.–27. November 2026
+
+Vollständig empfangene CSI kann systematische Messfehler enthalten. Für
+Observatory ist P17 der wichtigste Ansatz für eine Offline-Prüfung der
+vorhandenen RX1–RX4-Daten. P18 hilft, den Einfluss des Sendesignals und
+des Frame-Typs bei der Auswertung einzuordnen.
+
+| ID | Primärquelle | Befund und Übertragbarkeit |
+| --- | --- | --- |
+| P17 | [Device-Referred Channel Sounding With Commodity Wi-Fi Receivers](https://arxiv.org/abs/2611.34769) | Prüft Subcarrier-Zuordnung, Reihenfolge der Empfangsketten, paketweisen Phasen- und Zeitabgleich, RSSI-Leistungsreferenz und Fensterkorrektur. Bei synthetischer Referenz lag die RMS-Laufzeitstreuung ohne Korrekturen um bis zu 191 % zu hoch. Nach Korrektur lag der Median-Bias zwischen −6 und +14 %. Die ergänzenden Messungen bei 5/6 GHz liefern eine Methodenvorlage für die Offline-Prüfung von RX1–RX4. |
+| P18 | [Detecting Transmit Precoding in Commodity Wi-Fi Channel State Information](https://arxiv.org/abs/2611.33881) | Sendeseitiges Beamforming kann die gemessene CSI und daraus abgeleitete Kanalstatistiken verändern. Für TX1 den Frame-Typ dokumentieren und Messreihen nach Frame-Typ auswerten. Das Erkennungsverfahren benötigt mehrere räumliche Datenströme. |
+| P19 | [Connected but Late](https://arxiv.org/abs/2611.30774) | Im BLE-Stresstest blieb die Verbindung bei bis zu elf Sekunden zusätzlicher Verzögerung bestehen. Für Observatory sind Verbindungsstatus, Paketverluste und Sample-Alter getrennte Messgrößen. Der Zahlenwert gilt für den BLE-Versuchsaufbau. |
+| P20 | [FugaStream](https://arxiv.org/abs/2611.32732) | Das RGB-D-Streaming verarbeitet früh verfügbare Ansichten und ergänzt verspätete Ansichten später. Für Multi-RX-CSI ist das ein Architekturvergleich. Eine Übertragung erfordert eigene Regeln für Zeitfenster, fehlende Daten und Nachlieferungen. |
+| P21 | [AutoRSP](https://arxiv.org/abs/2611.34754) | Bewertet Radar-Pipelines durch Simulation, Emulation und Ausführung auf realen Geräten. Für Observatory ist der mehrstufige Prüfablauf als Methodenvergleich relevant. |
+
+Aus diesen Arbeiten ergibt sich weder ein neuer Nachweis für die
+Sub-ms-Synchronisation von RX1–RX4 noch eine Lösung für TX1-`ENOMEM`
+oder ein Leistungsvergleich für 160/240 MHz CPU-Takt. Diese Taktwerte
+sind von den 20/40 MHz WLAN-Kanalbreite des ESP32-S3 zu unterscheiden.
+[Espressif-Datenblatt](https://documentation.espressif.com/esp32_s3_datasheet_en.pdf)
 
 ## Videos
 
@@ -46,6 +69,7 @@ Kurzbeschreibungen aus den gelesenen YouTube-Transkripten.
 | G03 | [ruvnet / RuView](https://github.com/ruvnet/RuView) | Umfangreiches Projekt für Wi-Fi-Sensing, räumliche Erfassung und Vitalparameter. |
 | G04 | [ashus3868 / Wi-Fi-Motion-Detector-ESP32](https://github.com/ashus3868/Wi-Fi-Motion-Detector-ESP32) | Begleitprojekt zu V03/T01; die dort gezeigte Umsetzung verwendet RSSI. |
 | G05 | [andrisgauracs / wifi-sensing-kit](https://github.com/andrisgauracs/wifi-sensing-kit) | Drei ESP32-S3, RuView v0.8.8, Bewegungslernen mit Webcamlabels, zusätzliche Board-zu-Board-Funkstrecken und grobe Raumklassifikation. Geprüfter Commit: `7fb77fc0c0adb98bcf0a102d68fa8718b2f98625`. Nützlich für Datensammlung, Linkvergleich und einfache Modelle; kein Nachweis kontinuierlicher oder Mehrpersonen-Ortung. [Datierte Auswertung](wifi-sensing-kit-auswertung-20261012.md). |
+| G07 | RavenScope · [Repository](https://github.com/tmanish/raven-scope) · [Signalpipeline](https://github.com/tmanish/raven-scope#how-it-works) · [CSI-Erweiterung](https://github.com/tmanish/raven-scope#extending-ravenscope) | RSSI-Vergleich für Anwesenheit und Bewegung laut Projekt-README. |
 | T01 | [ESP32-Bewegungsmelder — Tutorial](https://www.innovationyourself.com/wi-fi-motion-detector-with-csi/) | RSSI-Grenzwert und LED; Titel nennt CSI. |
 | P10 | [From CSI to Coordinates (2025)](https://www.mdpi.com/1999-5903/17/9/395) | Vier ESP32 und AP; Random Forest für 43 Rasterpositionen. Beste Konfiguration: drei Empfänger, 82,12 % Klassifikationsgenauigkeit. Ein Raum; Daten auf Anfrage. |
 | D03 | ESP-NOW v5.4.1: [GitHub-Quelle](https://github.com/espressif/esp-idf/blob/v5.4.1/docs/en/api-reference/network/esp_now.rst) · [API-Dokumentation](https://docs.espressif.com/projects/esp-idf/en/v5.4.1/esp32/api-reference/network/esp_now.html) | Offizielle Transportgrundlage: Frames, Kanäle und Callbacks. Sendebestätigung gilt auf MAC-Ebene; CSI-Erfassung benötigt eigene Dokumentation. |
@@ -96,6 +120,57 @@ Diese acht Quellen liefern überwiegend Kontext oder Überblicke. Für Implement
 | V06 | [Bilawal Sidhu: AI Can See Without Cameras](https://www.youtube.com/watch?v=olaQ3-m271M) | Überblick über Radar und Biometrie; Aussagen anhand der Primärbelege prüfen. |
 | V05 | [Hampton Law: Wi-Fi und Polizei](https://www.youtube.com/watch?v=LngDW3t36nc) | US-Rechtskommentar; kaum Details zur Signalverarbeitung oder technischen Validierung. |
 
+## Weitere Quellen vom 11. und 12. Dezember 2026
+
+### Forschungsarbeiten und Werkzeuge vom 11. Dezember
+
+- [VesperCSI · Abstract](https://arxiv.org/abs/2610.22581)
+- [Sparse Bayesian Sensing for Antenna Arrays](https://arxiv.org/abs/2611.07823)
+- [Reliable Bistatic Ranging With Unreliable Communication Payloads](https://arxiv.org/abs/2611.07803)
+- [A Beam-Switched Sparse Circular Array for Passive Wi-Fi Sensing](https://arxiv.org/abs/2611.02378)
+- [Ray-Tracing-Based Dynamic Channel Sounding With Autoregressive Wi-Fi](https://arxiv.org/abs/2611.05970)
+- [Dual-Parabola Interpolator](https://arxiv.org/abs/2611.14225)
+- [Infrastructure Self-Calibration for Radio-Based Indoor Positioning](https://arxiv.org/abs/2611.15503)
+- [BeamLens · Human Sensing through Wi-Fi Beamforming Feedback](https://arxiv.org/abs/2611.16185)
+- [WiFo-R · Recurrent Channel Representation](https://arxiv.org/abs/2611.11275)
+- [Wi-Fi-CSI für Sturzerkennung](https://arxiv.org/abs/2611.15532)
+- [Gateway-Free Kafka Streaming from FPGA-Based Detectors](https://arxiv.org/abs/2611.22674)
+- [SLED · Sensor SLicing from Edge to Datacenter](https://arxiv.org/abs/2611.21937)
+- [Constellation Shaping for OFDM-ISAC Systems](https://arxiv.org/abs/2611.24271)
+- [Traffic Characterization in Time-Sensitive and Deterministic Networking](https://arxiv.org/abs/2611.22744)
+- [Minimized Data Traffic for Ultra-Precise Distributed Wireless Synchronization](https://arxiv.org/abs/2612.01674)
+- [A Remote WiFi Performance Tool](https://arxiv.org/abs/2611.39557)
+- [Wi-Fi-Based Positioning · Channel Charting App](https://arxiv.org/abs/2612.03925)
+- [Channel Charting App · Quellcode](https://github.com/IIP-Group/wifi-pos-cc-app/)
+- [Detection-Driven CSI-AoI Effective Capacity Maximization](https://arxiv.org/abs/2612.03042)
+- [Joint Localization, Synchronization, and Mapping with Distributed Noncoherent Reception](https://arxiv.org/abs/2612.16363)
+- [Geometric Calibration for Phase-free Sensing](https://arxiv.org/abs/2612.15894)
+- [SLIM · Synthesizing Bespoke Streaming Jobs](https://arxiv.org/abs/2612.09179)
+- [Reference-based Synchronization in Bistatic ISAC](https://arxiv.org/abs/2612.07030)
+- [BeamMamba](https://arxiv.org/abs/2612.14895)
+- [LoSRef · Abstract](https://arxiv.org/abs/2602.05344)
+- [SoundiFi · DOI](https://doi.org/10.23919/EuCAP63536.2025.10999355)
+- [ESP-IDF v6.2-beta1](https://github.com/espressif/esp-idf/releases/tag/v6.2-beta1)
+- [ESP32-S3 · Wi-Fi Driver Overview](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-guides/wifi-driver/overview.html)
+- [Cisco · Wi-Fi 7 und Preamble Puncturing](https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-17/config-guide/b_wl_17_17_cg/m_wi-fi-7_operations.html)
+- [FeitCSI](https://feitcsi.kuskosoft.com/)
+
+### Technische Quellen zu TX1 vom 12. Dezember
+
+- **ESP-IDF v5.4 · Beacon-Intervall** · [WLAN-API](https://docs.espressif.com/projects/esp-idf/en/v5.4/esp32s3/api-reference/network/esp_wifi.html) · [WLAN-Leitfaden](https://docs.espressif.com/projects/esp-idf/en/v5.4/esp32s3/api-guides/wifi.html) · [Beacon-Feld im Header](https://github.com/espressif/esp-idf/blob/v5.4/components/esp_wifi/include/esp_wifi_types_generic.h#L518)
+- **ESP-IDF v5.4 · Timer und FreeRTOS** · [Timer-Task-Affinität](https://docs.espressif.com/projects/esp-idf/en/v5.4/esp32s3/api-reference/kconfig.html#config-esp-timer-task-affinity) · [ESP-Timer-Debugging](https://docs.espressif.com/projects/esp-idf/en/v5.4/esp32s3/api-reference/system/esp_timer.html#debugging-timers) · [FreeRTOS-Tick-Interrupts](https://docs.espressif.com/projects/esp-idf/en/v5.4/esp32s3/api-reference/system/freertos_idf.html#tick-interrupts)
+- **Espressif · Ticket 19267** · [Issue](https://github.com/espressif/esp-idf/issues/19267)
+- **Espressif · AP-Puffer mehrerer Stationen** · [Issue 13198](https://github.com/espressif/esp-idf/issues/13198)
+- **ESP32-S3 · Betriebsart und Paketart** · [AP Sleep](https://docs.espressif.com/projects/esp-idf/en/v5.4/esp32s3/api-guides/wifi.html#ap-sleep) · [lwIP-Leitfaden](https://docs.espressif.com/projects/esp-idf/en/v5.4/esp32s3/api-guides/lwip.html)
+- **NIST · IEEE 802.11bf Evaluation under Lossy and Jittery Conditions** · [Publikationsseite](https://www.nist.gov/publications/open-source-framework-ieee-80211bf-evaluation-under-lossy-and-jittery-conditions) · [PDF](https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=959928)
+- **Practical Wi-Fi-based Motion Recognition Under Variable Conditions und Paketverlustmetriken** · [arXiv-Volltext](https://arxiv.org/html/2605.08308v2) · [RFC 3357](https://www.rfc-editor.org/rfc/rfc3357.html)
+- **RuView · Sendepausen bei schwachem Uplink** · [Issue 1183](https://github.com/ruvnet/RuView/issues/1183) · [Pull Request 1193](https://github.com/ruvnet/RuView/pull/1193)
+- **RuView · Rohdaten und verworfene Vital-Frames** · [Issue 2286](https://github.com/ruvnet/RuView/issues/2286)
+- **ESP-IDF v5.4 · Lokale RX-Uhr** · [Zeitstempel im CSI-Header](https://github.com/espressif/esp-idf/blob/v5.4/components/esp_wifi/include/local/esp_wifi_types_native.h#L64)
+
+
 ## Prüfstand
+
+Die fünf arXiv-Originalarbeiten aus dem Forschungsradar vom 27. November 2026 wurden anhand der veröffentlichten Abstracts geprüft.
 
 G05 wurde am 12. Oktober 2026 anhand von README, Methodenbeschreibung, Firmwarepatch, Parser, Merkmalen, Modell-/Auswertecode und geführter Aufnahmeoberfläche bewertet. Es wurden keine Fremdprogramme ausgeführt und keine Geräte angesprochen. Die vom Autor genannten Klassifikationsergebnisse wurden nicht mit eigenen Messdaten reproduziert. Die [datierte Auswertung](wifi-sensing-kit-auswertung-20261012.md) trennt den damaligen Quellbefund, Übertragbarkeit und Messanforderungen. Die später gespeicherten Observatory-Ergebnisse und ihre offenen Grenzen stehen im [Projektstatus](../project/status.md). Die externen Quellen wurden für die öffentliche Fassung vom 4. November 2026 nicht erneut online geprüft.

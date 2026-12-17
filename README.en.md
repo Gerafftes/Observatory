@@ -45,9 +45,10 @@ Observatory brings together Raw CSI capture, an experiment interface, and
 documented trials. It helps you follow what the data actually shows and
 where the method reaches its limits.
 
-**Already demonstrated:** four-receiver capture, an RX1↔RX4 radio comparison,
-and 60 minutes of stable TX-only capture. Reliable continuous WiFi localization
-is still in development. There is currently no public live demo.
+Four receivers produced CSI data that could be evaluated together.
+A separate trial compared the RX1↔RX4 link. The 60-minute TX-only capture
+passed a later offline assessment. Reliable continuous WiFi localization
+remains a research goal.
 
 > **You are being sensed.**
 >
@@ -113,20 +114,15 @@ tracking, and transfer to a second setup remain to be evaluated.
 
 ## Current validation status
 
-**As of October 29, 2026.** These statements summarize saved evidence.
+**Local evidence reviewed on December 17, 2026.** The [project status](docs/project/status.md) separates the individual trials and outstanding checks (German).
 
 | Area | Result | Limit |
-|---|---|---|
-| Four-RX capture | 180 s baseline passed: 173/173 shared valid windows | Does not establish positioning accuracy |
-| RX1↔RX4 pair test | 300 s passed: 2,581/2,578 qualified peer frames; both directions 293/293 valid windows | Positioning benefit and a four-RX mesh remain open |
-| 60 minutes TX-only | Passed after offline reassessment: 533,429 frames, 3,589/3,593 shared valid windows (99.89%; 90% required) | Original automatic closeout failed; no global firmware freeze follows from this result |
-| Two mmWave references | Joint qualification pending | Spatial/time alignment and reference accuracy still need testing |
-| Continuous WiFi localization | In development | Walking calibration and independent blind evaluation have not been demonstrated as a complete system |
-
-The 60-minute run was reassessed twice with identical results; timing was
-reconstructed from original evidence. The original online closeout failure
-remains documented. Detailed endurance evidence is private, outside this
-repository; newer development reports have not yet been published.
+| --- | --- | --- |
+| CSI capture | On October 29 the four receivers shared 173/173 valid windows. The RX1↔RX4 trial reached 293/293 in each direction. | The pair's contribution to positioning is unknown. |
+| 60-minute TX-only run | Offline reassessment confirmed 3,589/3,593 valid windows across 533,429 frames. | The original automatic closeout failed. |
+| Restart and recovery | The November 25 N2 run passed for the recorded setup. | A subsequent RX1 restart requires a new qualification. Later attempts stopped at RX4 or TX1. |
+| Packet matching | V5 was tested offline. Deployed V4 captures lack an end-to-end TX packet identifier. | Real coverage and device behavior remain unverified. |
+| Positioning | The project has discrete WiFi classifiers and a separate offline prototype for continuous estimates. | Joint radar qualification and an independent real-world blind test are pending. |
 
 Earlier D5-abs trials eliminated empty-room false presence but lost all still
 recall, failing overall. Breathing/heart-rate indicators remain experimental
@@ -135,6 +131,8 @@ links the dated reports and distinguishes capture checks from positioning eviden
 
 > [!IMPORTANT]
 > Passing capture and software checks proves neither lossless radio transmission nor reliable localization. Sequence gaps remain documented; radar positions and simulated displays are not WiFi localization evidence.
+
+The [firmware candidates](docs/project/pruefstand.md) remain experimental. The current device setup is on **N2 HOLD**.
 
 ## User interface
 
@@ -174,8 +172,7 @@ reference nodes. The images above show the earlier breadboard setup and PCB-03 p
 - [Breadboard: CAD, fastening hardware, and components](hardware/breadboard/README.en.md)
 - [MMWAVE1/2: firmware and integration](software/ruview/firmware/esp32-mmwave-node/README.md)
 
-PCB-01 and PCB-02 remain documented as earlier revisions in the
-[hardware overview](hardware/README.en.md); use **PCB-03** for the current setup.
+The [hardware overview](hardware/README.en.md) lists PCB-01 and PCB-02 as earlier revisions. **PCB-03** is the intended revision. The current carrier fitted to each radar node has not been confirmed.
 
 ## Documentation
 

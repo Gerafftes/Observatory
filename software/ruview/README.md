@@ -10,11 +10,7 @@
 
 **[Observatory auf Stardance ansehen](https://stardance.hackclub.com/projects/25673)**
 
-Eine öffentliche Live-Demo gibt es derzeit nicht: Die echte Messung benötigt
-den festen lokalen Raumaufbau mit TX, RX1 bis RX4 und dem Referenzsensor. Der
-[aktuelle technische Wiedereinstieg](08-aktueller-arbeitsstand-d6-und-position.md)
-zeigt, was bereits real geprüft wurde und welches Hardware-Gate als Nächstes
-folgt.
+Der [aktuelle Projektstatus](../../docs/project/status.md) trennt den Betrieb am Messplatz, Offline-Tests und offene Abnahmen. Die folgenden älteren Versuche beziehen sich auf die jeweils beschriebenen Aufbauten.
 
 > **You are being sensed.**
 >
@@ -43,27 +39,9 @@ Referenz verwendet.
 
 ## Schnelleinstieg
 
-Dieses Repository enthält die Berichtsdokumentation und benötigt keinen Build:
+Die angepassten Quellen liegen in diesem Verzeichnis. Der [Software-Einstieg](../README.md) zeigt die Zuständigkeiten von Rust, Firmware, Browser und Auswertewerkzeugen. Für den Einstieg ohne Sensoren gibt es die [isolierte Simulation](../../docs/setup/installation.md). Die Einrichtung eines vollständigen Messaufbaus hat eigene Voraussetzungen.
 
-```bash
-git clone https://github.com/Gerafftes/Observatory.git
-cd Observatory
-```
-
-Für einen ersten reproduzierbaren Check öffnest du den technischen
-Wiedereinstieg und arbeitest die Setup-/Preflight-Gates durch. Dafür brauchst
-du keine lokale Runtime in diesem Dokumentations-Repository.
-
-Die drei wichtigsten Einstiegspunkte sind:
-
-1. [Aktueller D6-/mmWave-Arbeitsstand](08-aktueller-arbeitsstand-d6-und-position.md)
-2. [Ergebnisberichte](results/)
-3. [PCB-01-Fertigungsdaten](../../hardware/pcb-01/)
-
-Die verwendete RX-Firmware und der Sensing-Server stammen aus dem separaten
-Upstream-Projekt [ruvnet/RuView](https://github.com/ruvnet/RuView). Die lokalen
-Projektanpassungen sind unter
-[`06-ruview-anpassungen.md`](06-ruview-anpassungen.md) dokumentiert.
+Die [älteren D6-Unterlagen](08-aktueller-arbeitsstand-d6-und-position.md), [Ergebnisberichte](results/) und [Anpassungen an RuView](06-ruview-anpassungen.md) erklären die damaligen Versuche. Den jüngeren Stand mit zwei vorgesehenen Radar-Referenzen beschreibt der [Projektstatus](../../docs/project/status.md).
 
 ## Was Observatory kann
 
@@ -81,15 +59,14 @@ Projektanpassungen sind unter
 
 ## Lokale Checks (optional)
 
-Dieses Dokumentations-Repository braucht keine lokale Runtime. Der vorhandene
-Offline-Auswertetest lässt sich mit Python 3 ausführen:
+Aus `software/ruview` mit Python 3.15 und Node.js lassen sich Replay und UI ohne Geräte testen.
 
-```bash
-python3 -m unittest scripts/tests/test_evaluate_d5_replay.py
+```sh
+python3.15 -B -m unittest scripts/tests/test_evaluate_d5_replay.py
+node --test --test-concurrency=1 ui/tests/*.test.mjs
 ```
 
-Der Check verarbeitet keine neuen Sensorsignale und beweist keine Live-
-Hardwarequalität.
+Beide Tests verwenden gespeicherte oder synthetische Eingaben. Die Datenqualität am Messplatz muss separat geprüft werden.
 
 ## Forschungsfrage
 
@@ -99,7 +76,9 @@ dabei?
 
 ## Aktueller Validierungsstand
 
-**Stand: 30. August 2026**
+[Aktueller Stand mit Laufnachweisen](../../docs/project/status.md) · [Ergebnisse und Grenzen](../../docs/research/results.md)
+
+### Historischer Versuchsstand vom 30. August 2026
 
 | Bereich | Status | Was dieser Status belegt |
 |---|---|---|
@@ -141,7 +120,7 @@ Im Ausgangszustand bestanden diese Lücken:
   `http://localhost:3000` konnte deshalb den Dienst auf einem anderen lokalen
   Port über WebSocket und mutierende REST-Aufrufe ansprechen.
 
-Der aktuelle Quellstand enthält Gegenmaßnahmen für diese Befunde: ESP32-
+Der damals geprüfte Quellstand enthält Gegenmaßnahmen für diese Befunde: ESP32-
 Schreib-, WASM- und OTA-Flächen schließen ohne PSK fehl; RVF verwendet echte
 Ed25519-Signaturen; RuField startet nicht ohne einen deploymentspezifischen
 Schlüssel; HomeCore akzeptiert nur explizit provisionierte Tokens; die
@@ -245,8 +224,7 @@ physischer Aufbau
   und bestand die strikte Offline-Inspektion.
 - Der erste reale D5-Still-Livetest erreichte `0 %` Still-Recall. D5 bleibt
   deshalb deaktiviert und experimentell.
-- Durch die spätere Ergänzung von ESP32-C3, PCB und mmWave-Hardware ist der
-  aktuelle physische Aufbau verändert und noch nicht als Setup v2 versiegelt.
+- Die Ergänzung um ESP32-C3, PCB und mmWave änderte den damaligen Aufbau. Seine Ergebnisse gelten für die jeweils gespeicherte Konfiguration.
 
 Wichtige Nachweise:
 
@@ -304,7 +282,7 @@ verhindert. Die zugehörigen Architekturentscheidungen sind
 | [`05-erfolge-niederlagen-und-aenderungen.md`](05-erfolge-niederlagen-und-aenderungen.md) | Erfolge, Fehlschläge und Kursänderungen |
 | [`06-ruview-anpassungen.md`](06-ruview-anpassungen.md) | Lokale Änderungen an RuView |
 | [`07-screenshot-nachweise.md`](07-screenshot-nachweise.md) | Visuelle Nachweise und Fehlerbilder |
-| [`08-aktueller-arbeitsstand-d6-und-position.md`](08-aktueller-arbeitsstand-d6-und-position.md) | Verbindlicher D6-/mmWave-Wiedereinstieg |
+| [`08-aktueller-arbeitsstand-d6-und-position.md`](08-aktueller-arbeitsstand-d6-und-position.md) | Historischer D6-/mmWave-Wiedereinstieg |
 | [`v2/crates/wifi-densepose-bfld/README.md`](v2/crates/wifi-densepose-bfld/README.md) | BFLD-Datenschutzschicht, Invarianten und ADR-118 bis ADR-123 |
 | [`results/`](results/) | Ausführliche Ergebnisberichte |
 | [`templates/messblatt.md`](../../measurement-templates/messblatt.md) | Vorlage für neue Messungen |

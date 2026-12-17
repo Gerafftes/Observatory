@@ -12,6 +12,10 @@ Der bisherige D6-Pfad verwendet Fingerprints für diskrete Punkte beziehungsweis
 
 Das ältere P01–P09-Raster und seine Blindtestvorgaben sind historische beziehungsweise optionale Kontrollverfahren. Sie sind nicht mit dem Ziel einer Laufkalibrierung gleichzusetzen. Der [Live-Datenvertrag der Observatory-Ansicht](../../software/ruview/ui/observatory/LIVE_DATA_CONTRACT.md) beschreibt die strengeren Bedingungen für die dortige diskrete Positionsanzeige.
 
+Der [Positionsindex](../../software/ruview/v2/crates/wifi-densepose-sensing-server/src/mmwave_position_index.rs) kann mit radargestützt ausgewählten CSI-Blöcken trainiert werden. Der synthetische Test prüft die anschließende Vorhersage ohne Radareingabe. Die [Blindprüfung](../../software/ruview/v2/crates/wifi-densepose-sensing-server/src/mmwave_calibration.rs) hält die Prognose fest, bevor die Referenz ausgewertet wird.
+
+Ein separater Offline-Prototyp für kontinuierliche Koordinaten wurde mit getrennten Trainings-, Validierungs- und Blinddateien geprüft. Diese Dateitests liefern keine Genauigkeit für frei gehende Personen im Raum. Der Prototyp gehört nicht zum nachgewiesenen Messbetrieb. [Prüfakte](../project/pruefstand.md)
+
 ## Geplanter Messablauf
 
 1. Raum, TX, RX und Radare aufeinander abgestimmt erfassen; Identität und Qualität der Datenquellen prüfen.

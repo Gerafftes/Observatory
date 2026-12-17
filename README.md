@@ -45,10 +45,10 @@ Observatory verbindet Rohdatenerfassung, eine Experiment-Oberfläche und
 dokumentierte Versuche. So kannst du nachvollziehen, was die Daten tatsächlich
 zeigen und wo die Methode an Grenzen stößt.
 
-**Bereits belegt:** Erfassung mit vier Empfängern, ein Funkvergleich zwischen
-RX1 und RX4 sowie 60 Minuten stabiler TX-only-Erfassung. Zuverlässige
-fortlaufende WiFi-Ortung ist noch in Entwicklung. Eine öffentliche Live-Demo
-gibt es derzeit nicht.
+Vier Empfänger lieferten gemeinsam auswertbare CSI-Daten. Ein eigener
+Versuch verglich die Funkstrecke zwischen RX1 und RX4. Die 60-minütige
+TX-only-Aufnahme bestand die spätere Offline-Auswertung. Zuverlässige
+fortlaufende WiFi-Ortung bleibt ein Entwicklungsziel.
 
 > **You are being sensed.**
 >
@@ -114,20 +114,15 @@ Der bisherige D6-Ansatz liefert diskrete Punkte oder Zonen mit `unknown` oder
 
 ## Aktueller Validierungsstand
 
-**Stand: 29. Oktober 2026.** Die Angaben fassen gespeicherte Befunde zusammen.
+**Stand vom 17. Dezember 2026 nach lokalen Belegen.** Der [Projektstatus](docs/project/status.md) ordnet die einzelnen Läufe und die noch offenen Prüfungen ein.
 
 | Bereich | Ergebnis | Grenze |
-|---|---|---|
-| Vier-RX-Erfassung | 180-s-Basis bestanden: 173/173 gemeinsame gültige Fenster | Kein Nachweis der Positionsgenauigkeit |
-| RX1↔RX4-Paartest | 300 s bestanden: 2.581/2.578 qualifizierte Peerframes, beide Richtungen 293/293 gültige Fenster | Positionsnutzen und Vier-RX-Mesh offen |
-| 60 Minuten TX-only | Nach Offline-Neubewertung bestanden: 533.429 Frames, 3.589/3.593 gültige gemeinsame Fenster (99,89 %; mindestens 90 % gefordert) | Ursprünglicher automatischer Abschluss fehlgeschlagen; kein globaler Firmware-Freeze daraus |
-| Zwei mmWave-Referenzen | Gemeinsame Abnahme offen | Raum-/Zeitzuordnung und Referenzgenauigkeit noch zu prüfen |
-| Kontinuierliche WiFi-Ortung | In Entwicklung | Laufkalibrierung und unabhängige Blindprüfung noch nicht als Gesamtfunktion nachgewiesen |
-
-Der 60-Minuten-Lauf wurde zweimal identisch neu ausgewertet; sein Zeitnachweis
-wurde aus Originalbelegen rekonstruiert. Der Fehler des damaligen Online-Abschlusses
-bleibt dokumentiert. Ausführliche Dauerlaufbelege liegen privat außerhalb des
-Repositorys; neuere Entwicklungsberichte sind noch nicht veröffentlicht.
+| --- | --- | --- |
+| CSI-Erfassung | Vier RX erreichten am 29. Oktober 173/173 gemeinsame Fenster. Beim RX1↔RX4-Paarlauf waren je Richtung 293/293 gültig. | Der Positionsnutzen des Paars ist offen. |
+| 60 Minuten TX-only | Die Offline-Neubewertung bestätigte 3.589/3.593 gültige Fenster bei 533.429 Frames. | Der ursprüngliche automatische Abschluss scheiterte. |
+| Wiederanlauf | Am 25. November bestand der gebundene N2-Lauf. | Nach einem RX1-Neustart fehlt eine neue Abnahme. Spätere Versuche stoppten bei RX4 beziehungsweise TX1. |
+| Paketzuordnung | V5 wurde mit Testdaten geprüft. Die eingesetzten V4-Aufnahmen enthalten keinen durchgängigen TX-Paketschlüssel. | Gerätewirkung und reale Abdeckung sind offen. |
+| Ortung | Diskrete WiFi-Positionen und ein kontinuierlicher Offline-Prototyp sind vorhanden. | Die gemeinsame Radarprüfung und ein unabhängiger realer Blindtest fehlen. |
 
 Frühere D5-abs-Versuche beseitigten Leerraum-Fehlpräsenz, verloren aber den
 Still-Recall vollständig und scheiterten insgesamt. Atem-/Herzfrequenzindikatoren
@@ -137,6 +132,8 @@ Berichte und grenzt technische Erfassung von Positionsnachweisen ab.
 
 > [!IMPORTANT]
 > Bestandene Erfassungs- und Softwareprüfungen belegen weder verlustfreie Funkübertragung noch zuverlässige Ortung. Sequenzlücken bleiben dokumentiert; Radarpositionen und simulierte Anzeigen sind keine WiFi-Ortungsnachweise.
+
+Die [Firmware-Kandidaten](docs/project/pruefstand.md) bleiben experimentell. Für die aktuelle Gerätebindung gilt **N2 HOLD**.
 
 ## Benutzeroberfläche
 
@@ -175,8 +172,7 @@ Oben siehst du den früheren Breadboard-Aufbau und die PCB-03-Vorschau.
 - [Breadboard: CAD, Befestigungsteile und Bauteile](hardware/breadboard/README.md)
 - [MMWAVE1/2: Firmware und Anbindung](software/ruview/firmware/esp32-mmwave-node/README.md)
 
-PCB-01 und PCB-02 bleiben in der [Hardwareübersicht](hardware/README.md) als
-frühere Revisionen dokumentiert; für den aktuellen Aufbau ist **PCB-03** zu verwenden.
+Die [Hardwareübersicht](hardware/README.md) ordnet PCB-01 und PCB-02 als frühere Revisionen ein. **PCB-03** ist die vorgesehene Revision. Welche Träger aktuell an beiden Messplätzen verbaut sind, ist damit nicht belegt.
 
 ### RX-Status-LED
 

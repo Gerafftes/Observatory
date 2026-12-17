@@ -18,10 +18,9 @@ intended board orientation:
 
 ## Source package and open acceptance
 
-This page records the design intent and existing preview. KiCad sources,
-Gerber/Excellon files, ordering archives, and their validation records belong
-to a separate hardware source package and are not included in this
-documentation snapshot. No DRC or manufacturing readiness is established here.
+The [KiCad project](PCB-03.kicad_pro), [schematic](PCB-03.kicad_sch), [board](PCB-03.kicad_pcb) and [local footprints](Project_Footprints.pretty/) are part of this repository. See the [KiCad index](../KICAD.md) for the other revisions and library requirements.
+
+All ten entries in the [ordering archive](PCB-03-order-ready.zip) match their counterparts in [gerber/](gerber/) byte for byte. The [September 6, 2026 DRC report](validation/PCB-03-DRC.rpt) records zero violations, zero unconnected pads and zero footprint errors. Five checks were ignored. This is a historical report. Recheck the selected sources and outputs before another fabrication run.
 
 The documented dimensions do not establish physical enclosure fit. A
 manufactured and assembled PCB still requires electrical and mechanical

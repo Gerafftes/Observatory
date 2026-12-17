@@ -9,9 +9,7 @@ remains open. [Hardware overview](../README.en.md).
 
 ## Setup and CAD scope
 
-The breadboard body CAD file belongs to a separate hardware source package
-and is not included in this documentation snapshot. The photo does not replace
-wiring, printing, or device checks.
+The repository includes the [breadboard body STL](Breadboard-Body.stl) for this setup. The [ESP32-S3 enclosure](../esp32-s3-case/README.md) is a separate external design.
 
 <img src="../../project-media/mmwave-breadboard-setup.jpeg" alt="Provisional breadboard setup with HLK-LD2450 and ESP32-C3" width="700">
 
