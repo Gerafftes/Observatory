@@ -1,12 +1,5 @@
-//! Integration test: multi-node per-node state isolation (ADR-068, #249).
-//!
-//! Sends simulated ESP32 CSI frames from multiple node IDs to the server's
-//! UDP port and verifies that:
-//! 1. Each node gets independent state (no cross-contamination)
-//! 2. Person count aggregates across active nodes
-//! 3. Stale nodes are excluded from aggregation
-//!
-//! This does NOT require QEMU — it sends raw UDP packets directly.
+//! Synthetic ESP32 frame formats and multi-node UDP round trips (ADR-068, #249).
+//! Each test owns a loopback port. No live server, mesh or QEMU is involved.
 
 use std::net::UdpSocket;
 use std::time::Duration;
@@ -126,16 +119,23 @@ fn test_different_nodes_produce_different_frames() {
     assert_ne!(&frame1[20..], &frame2[20..]);
 }
 
-/// Send multiple frames from different nodes to a UDP port.
-/// This test verifies the packet format is accepted by a real server
-/// if one is running, but doesn't fail if no server is available.
+fn loopback_sender() -> impl Fn(&[u8]) {
+    let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
+    socket.connect(socket.local_addr().unwrap()).unwrap();
+    socket
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    move |frame| {
+        assert_eq!(socket.send(frame).unwrap(), frame.len());
+        let mut received = [0; 1024];
+        let size = socket.recv(&mut received).unwrap();
+        assert_eq!(&received[..size], frame);
+    }
+}
+
 #[test]
 fn test_multi_node_udp_send() {
-    // Try to bind to a random port and send to localhost:5005
-    // This is a smoke test — it verifies frames can be sent without panic.
-    let sock = UdpSocket::bind("0.0.0.0:0").expect("bind");
-    sock.set_write_timeout(Some(Duration::from_millis(100)))
-        .ok();
+    let send = loopback_sender();
 
     let n_sub = 32u16;
     let node_ids = [1u8, 2, 3, 5, 7];
@@ -143,19 +143,15 @@ fn test_multi_node_udp_send() {
     for &nid in &node_ids {
         for seq in 0..10u32 {
             let frame = build_csi_frame(nid, seq, -50 + nid as i8, n_sub);
-            // Send to localhost:5005 (won't fail even if nothing is listening)
-            let _ = sock.send_to(&frame, "127.0.0.1:5005");
+            send(&frame);
         }
     }
 
     // Also send vitals packets
     for &nid in &node_ids {
         let pkt = build_vitals_packet(nid, true, 1, -45);
-        let _ = sock.send_to(&pkt, "127.0.0.1:5005");
+        send(&pkt);
     }
-
-    // If we get here without panic, the frame builders work correctly
-    let _ = "Multi-node UDP send completed without errors";
 }
 
 /// Verify that the frame builder produces frames of the correct minimum
@@ -176,8 +172,7 @@ fn test_frame_sizes() {
 /// node 5 stops after 5 ticks (simulating going offline).
 #[test]
 fn test_mesh_simulation_pattern() {
-    let sock = UdpSocket::bind("0.0.0.0:0").expect("bind");
-    sock.set_write_timeout(Some(Duration::from_millis(50))).ok();
+    let send = loopback_sender();
 
     let mut total_sent = 0u32;
 
@@ -185,21 +180,21 @@ fn test_mesh_simulation_pattern() {
         // Nodes 1-3: every tick
         for nid in 1..=3u8 {
             let frame = build_csi_frame(nid, tick, -50, 32);
-            let _ = sock.send_to(&frame, "127.0.0.1:5005");
+            send(&frame);
             total_sent += 1;
         }
 
         // Node 4: every other tick
         if tick % 2 == 0 {
             let frame = build_csi_frame(4, tick / 2, -55, 32);
-            let _ = sock.send_to(&frame, "127.0.0.1:5005");
+            send(&frame);
             total_sent += 1;
         }
 
         // Node 5: stops after tick 5
         if tick < 5 {
             let frame = build_csi_frame(5, tick, -60, 32);
-            let _ = sock.send_to(&frame, "127.0.0.1:5005");
+            send(&frame);
             total_sent += 1;
         }
     }
@@ -212,14 +207,13 @@ fn test_mesh_simulation_pattern() {
 /// Verifies the frame builder scales without issues.
 #[test]
 fn test_large_mesh_100_nodes() {
-    let sock = UdpSocket::bind("0.0.0.0:0").expect("bind");
-    sock.set_write_timeout(Some(Duration::from_millis(50))).ok();
+    let send = loopback_sender();
 
     let mut total = 0u32;
     for nid in 1..=100u8 {
         for seq in 0..10u32 {
             let frame = build_csi_frame(nid, seq, -50 + (nid % 30) as i8, 32);
-            let _ = sock.send_to(&frame, "127.0.0.1:5005");
+            send(&frame);
             total += 1;
         }
     }
@@ -230,15 +224,10 @@ fn test_large_mesh_100_nodes() {
 /// Max mesh: simulate 255 nodes (max u8 node_id) with 1 frame each.
 #[test]
 fn test_max_nodes_255() {
-    let sock = UdpSocket::bind("0.0.0.0:0").expect("bind");
-    sock.set_write_timeout(Some(Duration::from_millis(100)))
-        .ok();
+    let send = loopback_sender();
 
     for nid in 1..=255u8 {
         let frame = build_csi_frame(nid, 0, -50, 16);
-        let _ = sock.send_to(&frame, "127.0.0.1:5005");
+        send(&frame);
     }
-
-    // 255 unique node_ids — the HashMap should handle this fine
-    let _ = 255; // loop completed without panic
 }

@@ -294,6 +294,8 @@ mod tests {
                     }
                     Err(error) => panic!("local HTTP fixture: {error}"),
                 };
+                // macOS can inherit the listener's nonblocking mode on accept.
+                stream.set_nonblocking(false).unwrap();
                 stream
                     .set_read_timeout(Some(Duration::from_secs(1)))
                     .unwrap();
