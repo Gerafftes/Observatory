@@ -19,6 +19,30 @@ import { displayCoordinatesForRoom } from '../components/gaussian-splats.js';
 
 const room = [4.02, 2.59, 3.44];
 
+test('missing or forbidden radar endpoint does not label a responding host offline', () => {
+  const elements = new Map();
+  const container = { querySelector(selector) {
+    if (!elements.has(selector)) elements.set(selector, {
+      textContent: '', dataset: {}, classList: { remove() {}, add() {} }, closest() { return null; },
+    });
+    return elements.get(selector);
+  } };
+  const view = new MmwaveDebugView(container);
+  view._mounted = true;
+  view._refreshConfiguredGeometry = () => {};
+  view._renderMarkers = () => {};
+  for (const [code, expected] of [[404, /Radar-Dienst in diesem Host nicht verfügbar/], [403, /Zugriff auf den Radar-Dienst gesperrt/], [500, /Radar-Status: HTTP 500/]]) {
+    view.setStatusError('Status request failed', code);
+    assert.match(container.querySelector('[data-mmwave-debug="overlay"]').textContent, expected);
+    assert.doesNotMatch(container.querySelector('[data-mmwave-debug="state"]').textContent, /SERVER OFFLINE/);
+    assert.equal(view.status.accepted, false);
+    assert.equal(view.status.targetPositionMm, null);
+  }
+  view.setStatusError('Network unreachable');
+  assert.equal(container.querySelector('[data-mmwave-debug="state"]').textContent, 'SERVER OFFLINE');
+  assert.match(container.querySelector('[data-mmwave-debug="overlay"]').textContent, /Server nicht erreichbar/);
+});
+
 test('debug normalization selects one sensor by node_id without combining equal slots', () => {
   const envelope = {
     sensors: [

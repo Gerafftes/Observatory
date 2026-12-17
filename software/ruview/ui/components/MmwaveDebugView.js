@@ -12,6 +12,7 @@
  */
 
 import { deviceThreeColor, receiverIdentity } from '../device-identity.js';
+import { mmwaveConnectionHint } from './MmwaveCalibrationAssistant.js';
 
 export const MMWAVE_STATUS_ENDPOINT = '/api/v1/mmwave/status';
 export const MMWAVE_STATUS_FRESH_MS = 1500;
@@ -218,7 +219,7 @@ export function normalizeMmwaveDebugStatus(status, nowMs = Date.now(), nodeId = 
           : state === 'invalid'
             ? 'INVALID'
             : state.toUpperCase(),
-    reason: [raw.reason, raw.connection?.hint, raw.cad_profile_error].filter((value) => typeof value === 'string' && value).join(' '),
+    reason: [raw.reason, mmwaveConnectionHint(raw), raw.cad_profile_error].filter((value) => typeof value === 'string' && value).join(' '),
     roomDimensions,
     mountingPositionM: finiteTriplet(raw.mounting_position_m)
       ? raw.mounting_position_m.slice(0, 3)
@@ -505,6 +506,7 @@ export class MmwaveDebugView {
     this._listeners = [];
     this._drag = null;
     this._statusError = null;
+    this._statusHttpStatus = null;
     this._scene = null;
     this._camera = null;
     this._renderer = null;
@@ -995,11 +997,12 @@ export class MmwaveDebugView {
     });
   }
 
-  setStatusError(error) {
+  setStatusError(error, statusCode = null) {
     // Keep the fixed hardware marker aligned with the CAD editor even while
     // the live mmWave status endpoint is temporarily unavailable.
     this._refreshConfiguredGeometry();
     this._statusError = error ? String(error) : null;
+    this._statusHttpStatus = statusCode;
     if (this._statusError) {
       this.status = {
         ...this.status,
@@ -1034,6 +1037,7 @@ export class MmwaveDebugView {
     this._refreshConfiguredGeometry();
     const previousMount = this.status.mountingPositionM;
     this._statusError = null;
+    this._statusHttpStatus = null;
     this.status = normalizeMmwaveDebugStatus(status, nowMs, this.nodeId);
     const dimensions = this._configuredGeometry?.roomDimensions || this.status.roomDimensions;
     const mountChanged = !sameTuple(previousMount, this.status.mountingPositionM);
@@ -1138,8 +1142,18 @@ export class MmwaveDebugView {
     const overlay = this.container.querySelector('[data-mmwave-debug="overlay"]');
     if (!radarValue || !rxValue || !badge) return;
 
+    const endpointLabel = this._statusHttpStatus === 404
+      ? 'RADAR NICHT VERFÜGBAR'
+      : this._statusHttpStatus === 403
+        ? 'RADAR-ZUGRIFF GESPERRT'
+        : this._statusHttpStatus ? 'RADAR-STATUSFEHLER' : 'SERVER OFFLINE';
+    const endpointReason = this._statusHttpStatus === 404
+      ? 'Radar-Dienst in diesem Host nicht verfügbar'
+      : this._statusHttpStatus === 403
+        ? 'Zugriff auf den Radar-Dienst gesperrt'
+        : this._statusHttpStatus ? `Radar-Status: HTTP ${this._statusHttpStatus}` : 'Server nicht erreichbar';
     const radarLabel = this._statusError
-      ? 'OFFLINE'
+      ? endpointLabel
       : status.rejectionVisible
         ? 'OUTSIDE ROOM'
         : status.label;
@@ -1180,8 +1194,10 @@ export class MmwaveDebugView {
       ? distanceOnFloor(radarPositionM, this.rx.coordinates)
       : null;
     delta.textContent = floorDelta == null ? '—' : `${floorDelta.toFixed(2)} m`;
-    badge.textContent = this._statusError ? 'SERVER OFFLINE' : status.label;
-    badge.dataset.state = this._statusError ? 'offline' : status.state;
+    badge.textContent = this._statusError ? endpointLabel : status.label;
+    badge.dataset.state = this._statusError
+      ? this._statusHttpStatus ? 'unavailable' : 'offline'
+      : status.state;
     badge.classList.remove('is-valid', 'is-no_target', 'is-invalid', 'is-multi_target');
     const badgeState = badge.dataset.state;
     if (badgeState === 'valid' || badgeState === 'no_target') {
@@ -1191,14 +1207,14 @@ export class MmwaveDebugView {
     }
     const sourceNote = this._roomDimensionsSource === 'fallback' ? ' · Raummaß aus Fallback' : '';
     overlay.dataset.state = this._statusError
-      ? 'offline'
+      ? this._statusHttpStatus ? 'unavailable' : 'offline'
       : status.rejectionVisible
         ? 'rejected'
         : status.accepted
           ? 'valid'
           : 'idle';
     overlay.textContent = this._statusError
-      ? `Server nicht erreichbar${sourceNote}`
+      ? `${endpointReason}${sourceNote}`
       : status.accepted
         ? `mmWave VALID · ${formatRadarCoordinates(status.targetPositionMm)}${this.rx.validPosition ? ' · RX separat' : ''}`
         : status.rejectionVisible

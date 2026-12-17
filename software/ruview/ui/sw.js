@@ -1,7 +1,7 @@
 // RuView Service Worker - Offline caching for the dashboard shell
 // Strategy: Network-first with cache fallback so local UI updates are visible.
 
-const CACHE_NAME = 'ruview-v13-fonts';
+const CACHE_NAME = 'ruview-v15-radar-availability';
 const scopeUrl = self.registration.scope;
 const SHELL_ASSETS = [
   '',
@@ -91,8 +91,10 @@ self.addEventListener('fetch', (event) => {
   // Skip cross-origin requests
   if (url.origin !== self.location.origin) return;
 
-  // A saved CAD revision must come from the current database, including errors.
-  if (url.pathname.startsWith('/api/v1/experiments/setup-profiles')) {
+  // Host/radar availability and saved CAD require a current server response.
+  if (url.pathname === '/health/live'
+      || url.pathname === '/api/v1/mmwave/status'
+      || url.pathname.startsWith('/api/v1/experiments/setup-profiles')) {
     event.respondWith(fetch(request, { cache: 'no-store' }));
     return;
   }

@@ -381,8 +381,10 @@ export class SensingTab {
       if (this._disposed || generation !== this._lifecycleGeneration) return;
       if (!this._mmwaveStatusPollInFlight) {
         this._mmwaveStatusPollInFlight = true;
+        let statusCode = null;
         try {
           const response = await fetch(MMWAVE_STATUS_ENDPOINT, { cache: 'no-store' });
+          statusCode = response.status;
           if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
           }
@@ -396,7 +398,7 @@ export class SensingTab {
           if (!this._disposed && generation === this._lifecycleGeneration) {
             this._latestMmwaveStatus = null;
             this._updateSourceBanner();
-            this.mmwaveDebugView?.setStatusError('mmWave-Status nicht erreichbar');
+            this.mmwaveDebugView?.setStatusError('mmWave-Status nicht erreichbar', statusCode);
           }
         } finally {
           this._mmwaveStatusPollInFlight = false;

@@ -10,6 +10,26 @@ import {
 } from '../components/MmwaveCalibrationAssistant.js';
 
 const stylesheet = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+
+test('radar HTTP errors explain endpoint availability while network failures keep offline guidance', async (t) => {
+  const assistant = new MmwaveCalibrationAssistant({});
+  assistant._render = () => {};
+  for (const code of [404, 403, 500]) {
+    t.mock.method(globalThis, 'fetch', async () => ({ ok: false, status: code, json: async () => ({}) }));
+    await assistant.refresh();
+    const html = assistant._guidance(mmwaveAssistantViewModel(assistant.status));
+    assert.doesNotMatch(html, /Server fehlt|Sensing-Server starten/);
+    assert.match(html, code === 404 ? /Radar-Dienst in diesem Host nicht verfügbar/ : code === 403 ? /Zugriff auf den Radar-Dienst gesperrt/ : /HTTP 500/);
+  }
+  t.mock.method(globalThis, 'fetch', async () => { throw new Error('Network unreachable'); });
+  await assistant.refresh();
+  assert.match(assistant._guidance(mmwaveAssistantViewModel(assistant.status)), /Server fehlt/);
+  t.mock.method(globalThis, 'fetch', async () => ({ ok: true, status: 200, json: async () => ({ state: 'valid', zones: [] }) }));
+  await assistant.refresh();
+  assert.equal(assistant.statusHttpStatus, null);
+  assert.equal(assistant.statusError, '');
+  assert.doesNotMatch(assistant._guidance(mmwaveAssistantViewModel(assistant.status)), /Radar-Dienst nicht verfügbar|Server fehlt/);
+});
 const syntheticPassStatus = JSON.parse(readFileSync(
   new URL('./fixtures/mmwave-synthetic-pass-status.json', import.meta.url),
   'utf8',

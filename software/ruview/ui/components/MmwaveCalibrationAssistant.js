@@ -89,7 +89,24 @@ export function mmwaveAssistantViewModel(status) {
   };
 }
 
+function freshRadarPackets(status) {
+  return ['valid', 'no_target'].includes(status?.state)
+    && Number(status.packets_received) > 0
+    && typeof status.packet_age_ms === 'number'
+    && status.packet_age_ms >= 0 && status.packet_age_ms <= 1000;
+}
+
+export function mmwaveConnectionHint(status) {
+  if (freshRadarPackets(status) && status.node_control?.reachable !== true) {
+    return 'Radar-UDP-Empfang aktiv. HTTP-Diagnose nicht verfügbar; der Radar-Datenstrom wird empfangen.';
+  }
+  return status?.connection?.hint || '';
+}
+
 export function mmwaveTransportDiagnostic(status) {
+  if (freshRadarPackets(status) && (status.node_control?.reachable === false || status.node_status_error)) {
+    return { state: 'streaming', message: 'Radar-UDP-Empfang aktiv. HTTP-Diagnose nicht verfügbar.' };
+  }
   if (status?.node_control?.reachable === false) {
     const errorLabel = ({
       timeout: 'Status-Timeout',
@@ -222,6 +239,7 @@ export class MmwaveCalibrationAssistant {
     this.error = '';
     this.actionError = '';
     this.statusError = '';
+    this.statusHttpStatus = null;
     this.calibrationPlan = null;
     this.fixedPointResultDismissed = repeatResetActive || repeatResetStored();
     this.calibrationTimer = null;
@@ -331,10 +349,12 @@ export class MmwaveCalibrationAssistant {
   async refresh() {
     if (this.busy || this.refreshInFlight) return;
     this.refreshInFlight = true;
+    this.statusHttpStatus = null;
     try {
       const response = await fetch(MM_WAVE_STATUS_ENDPOINT, { cache: 'no-store' });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) {
+        this.statusHttpStatus = response.status;
         throw new Error(payload.error || `Statusabfrage: HTTP ${response.status}`);
       }
       this.availableNodeIds = statusNodeIds(payload);
@@ -889,7 +909,8 @@ export class MmwaveCalibrationAssistant {
       button.title = available ? `Sensor ${nodeId} auswählen` : `${nodeId} ist im aktiven Setup nicht konfiguriert`;
     });
 
-    state.textContent = this.busy ? 'AKTION LÄUFT' : stateLabel(this.status?.state);
+    state.textContent = this.busy ? 'AKTION LÄUFT'
+      : this.statusHttpStatus ? 'RADAR NICHT VERFÜGBAR' : stateLabel(this.status?.state);
     state.className = `mmwave-state is-${this.busy ? 'loading' : (this.status?.state || 'disconnected')}`;
     steps.innerHTML = STEP_LABELS.map((label, index) => `
       <li class="${index < model.activeStep ? 'is-done' : ''} ${index === model.activeStep ? 'is-current' : ''}">
@@ -942,6 +963,15 @@ export class MmwaveCalibrationAssistant {
 
   _guidance(model) {
     const status = this.status;
+    if (this.statusHttpStatus) {
+      const message = this.statusHttpStatus === 404
+        ? 'Radar-Dienst in diesem Host nicht verfügbar.'
+        : this.statusHttpStatus === 403
+          ? 'Zugriff auf den Radar-Dienst gesperrt.'
+          : `Radar-Statusabfrage fehlgeschlagen: HTTP ${this.statusHttpStatus}.`;
+      return `<h4>Radar-Dienst nicht verfügbar</h4><p>${message}</p>
+        <button data-mmwave-action="refresh" class="mmwave-primary-button">Prüfen</button>`;
+    }
     if (!status) {
       return `
         <h4>Server fehlt</h4>
@@ -1129,7 +1159,7 @@ export class MmwaveCalibrationAssistant {
       ? `${status.last_sequence_gap.expected_sequence} → ${status.last_sequence_gap.received_sequence} (${counter(status.last_sequence_gap.missing_packets)} fehlen, ${duration(status.last_sequence_gap.age_ms)} alt)`
       : '--';
     return `
-      ${status.connection?.hint ? `<p class="mmwave-helper" role="status">${escapeHTML(status.connection.hint)}</p>` : ''}
+      ${mmwaveConnectionHint(status) ? `<p class="mmwave-helper" role="status">${escapeHTML(mmwaveConnectionHint(status))}</p>` : ''}
       ${status.cad_profile_error ? `<p class="mmwave-helper" role="alert">${escapeHTML(status.cad_profile_error)}</p>` : ''}
       ${status.cad_profile ? `<p class="mmwave-helper">CAD-Profil ${escapeHTML(status.cad_profile.profile_sha256.slice(0, 16))}… aktiv · Montage ${status.cad_profile.mounting_position_m.map((value) => escapeHTML(value)).join(' / ')} m · Vorschau mit Sensor-Ausrichtung, noch nicht versiegelt.</p>` : ''}
       <p class="mmwave-helper" data-transport-state="${diagnostic.state}">${escapeHTML(diagnostic.message)}</p>

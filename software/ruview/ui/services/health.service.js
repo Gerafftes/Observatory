@@ -25,7 +25,7 @@ export class HealthService {
 
   // Check liveness
   async checkLiveness() {
-    return apiService.get(API_CONFIG.ENDPOINTS.HEALTH.LIVE);
+    return apiService.get(API_CONFIG.ENDPOINTS.HEALTH.LIVE, {}, { cache: 'no-store' });
   }
 
   // Get system metrics
