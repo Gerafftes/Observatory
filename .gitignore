@@ -29,7 +29,7 @@ CLAUDE.local.md
 **/node_modules/
 **/.vite/
 firmware/**/build/
-software/ruview/firmware/esp32-mmwave-node/build-mmwave2/
+/software/ruview/firmware/*/build-*/
 firmware/**/managed_components/
 firmware/**/dependencies.lock
 firmware/**/sdkconfig
@@ -182,7 +182,6 @@ software/ruview/vendor/ruvector/ui/ruvocal/.env.ci
 /software/ruview/vendor/midstream/security-report.json
 
 # Upload preparation: local notes and generated firmware outputs stay local.
-/software/ruview/firmware/esp32-csi-node/build-rx-*/
 /AGENTS.md
 /docs/project/TX1-GESAMTDOKUMENTATION.md
 /docs/project/mmwave2-freshness-20261004.md
@@ -281,3 +280,9 @@ software/ruview/vendor/ruvector/ui/ruvocal/.env.ci
 /docs/project/rx-peer-clock-kurztest-*.md
 /docs/project/*hardwarelauf-auswertung-*.md
 /docs/project/*kurzpilot-hardware-auswertung-*.md
+
+# Local packages, firmware output and measurement exports.
+/software/ruview/bll-sensing-*.tar*
+**/*.private
+**/*.pcap.gz
+**/*.pcapng.gz

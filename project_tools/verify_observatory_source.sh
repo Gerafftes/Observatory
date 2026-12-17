@@ -88,7 +88,11 @@ for line in (root / "SHA256SUMS.txt").read_text().splitlines():
     path = root / name
     if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != checksum:
         raise SystemExit("Source hash/missing file: " + name)
-tracked = set(subprocess.check_output(["git", "-C", str(root), "ls-files", "--", "software/ruview/"], text=True).splitlines())
+tracked = set(subprocess.check_output(
+    ["git", "-C", str(root), "ls-files", "-z"], text=True
+).rstrip("\0").split("\0"))
+if tracked != set(manifest) | {"SHA256SUMS.txt"}:
+    raise SystemExit("SHA256SUMS and the tracked project tree differ")
 visible = set(subprocess.check_output(["git", "-C", str(root), "ls-files", "--cached", "--others", "--exclude-standard", "--", "software/ruview/"], text=True).splitlines())
 generated_tests = {"test_adr110", "test_csi_source_binding", "test_mmwave_detect", "test_node_identity", "test_vitals"}
 for cache in (root/"software/ruview/firmware").glob("*/managed_components"):
@@ -130,6 +134,8 @@ if [ -n "$oversized_file" ]; then
   exit 1
 fi
 
+git -C "$repo_dir" check-ignore -q software/ruview/firmware/esp32-csi-tx/build-probe/app.bin
+git -C "$repo_dir" check-ignore -q software/ruview/bll-sensing-probe.tar
 git -C "$repo_dir" check-ignore -q data/raw/private-probe.jsonl
 git -C "$repo_dir" check-ignore -q logs/private-probe.log
 git -C "$repo_dir" check-ignore -q software/ruview/data/recordings/private-probe.jsonl
