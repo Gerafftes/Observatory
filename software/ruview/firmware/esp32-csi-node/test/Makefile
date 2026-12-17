@@ -199,7 +199,8 @@ clean:
 # Unified S3 release contracts. Outputs may be kept on external measurement storage.
 RX_TEST_FLAGS = -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -g -Istubs -I$(MAIN_DIR)
 RX_PROFILE_SRCS = $(MAIN_DIR)/rx_profile.c $(MAIN_DIR)/rx_settings_codec.c
-CJSON_DIR ?= vendor/cjson
+# Keep standalone host tests usable without an SDK. Test against the SDK when selected.
+CJSON_DIR ?= $(if $(IDF_PATH),$(IDF_PATH)/components/json/cJSON,vendor/cjson)
 
 .PHONY: run_rx_unified test_rx_profile test_rx_settings test_rx_unified_transport
 
