@@ -1,12 +1,10 @@
 //! Identifier sanitization for filesystem paths.
 //!
-//! Defense against directory traversal: the sensing-server has several REST
-//! endpoints that take a user-controlled identifier and use it directly to
-//! build a filesystem path:
-//!
-//!   * `recording.rs`     — `{session_name}.csi.jsonl` under `RECORDINGS_DIR`
-//!   * `model_manager.rs` — `{model_id}.rvf` under `models_dir()`
-//!   * `training_api.rs`  — `{dataset_id}.csi.jsonl` under `RECORDINGS_DIR`
+//! In the server binary, `raw_csi_recording::validate_recording_id` calls
+//! [`safe_id`] for recording paths. The recording routes validate the ID
+//! before starting or deleting a recording. `model_routes` uses [`safe_id`]
+//! for metadata lookup and checks the basename separately for deletion.
+//! Browser training is unavailable and does not open a dataset path.
 //!
 //! Without validation, an attacker can pass `../../etc/passwd` or similar to
 //! read, write, or delete arbitrary files the server process can access. See

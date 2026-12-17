@@ -980,10 +980,6 @@ impl Trainer {
         )
     }
 
-    fn batch_loss_components(params: &[f32], batch: &[TrainingSample]) -> LossComponents {
-        Self::batch_loss_components_impl(params, batch, None)
-    }
-
     fn batch_loss_components_impl(
         params: &[f32],
         batch: &[TrainingSample],

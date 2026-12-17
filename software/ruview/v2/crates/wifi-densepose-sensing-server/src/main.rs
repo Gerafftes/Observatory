@@ -37,8 +37,6 @@ mod mmwave_routes;
 mod model_routes;
 mod multistatic_bridge;
 mod observatory_routes;
-#[cfg(test)]
-pub mod pose;
 mod position_artifact;
 mod position_capture;
 mod position_evaluation;
@@ -65,8 +63,6 @@ mod training_routes;
 pub mod types;
 
 // Training pipeline modules (exposed via lib.rs)
-#[cfg(test)]
-use wifi_densepose_sensing_server::rvf_container;
 use wifi_densepose_sensing_server::{
     dataset, embedding, error_response, graph_transformer, model_format, rufield_surface,
     rvf_container::{RvfBuilder, RvfContainerInfo, RvfReader, VitalSignConfig},
@@ -183,7 +179,8 @@ struct Args {
     #[arg(long, default_value = "../ui")]
     ui_path: PathBuf,
 
-    /// Runtime data directory for recordings, runs and calibrations (default: next to UI).
+    /// Directory for runs, configuration and calibrations (default: next to UI).
+    /// Raw CSI recordings use data/recordings relative to the working directory.
     #[arg(long)]
     data_dir: Option<PathBuf>,
 
@@ -906,7 +903,7 @@ struct NodeSyncSnapshot {
     csi_fps_samples: u32,
     /// ADR-110 iter 34 — milliseconds since the host last received a sync
     /// packet from this node. Lets UI dashboards render sync-age decay
-    /// (badge fades after 5 s, drops off after the 9 s mesh_aligned_us
+    /// (badge fades after 5 s, drops off after the 9 s mesh sync
     /// staleness gate). `None` only when the host never had Instant data
     /// for this node, which shouldn't happen in normal flow but is
     /// modeled defensively.
@@ -4493,105 +4490,6 @@ fn validated_esp32_discrete_position(update: &SensingUpdate) -> Option<(String, 
         return None;
     }
     Some((point_id.clone(), *coordinates_m))
-}
-
-// ── RuVector Phase 2: Temporal EMA smoothing for keypoints ──────────────────
-
-/// Expected bone lengths in pixel-space for the COCO-17 skeleton as used by
-/// `derive_single_person_pose`. Pairs are (parent_idx, child_idx).
-const POSE_BONE_PAIRS: &[(usize, usize)] = &[
-    (5, 7),
-    (7, 9),
-    (6, 8),
-    (8, 10), // arms
-    (5, 11),
-    (6, 12), // torso
-    (11, 13),
-    (13, 15),
-    (12, 14),
-    (14, 16), // legs
-    (5, 6),
-    (11, 12), // shoulders, hips
-];
-
-/// Apply temporal EMA smoothing and bone-length clamping to person detections.
-///
-/// For the *first* person (index 0) this uses the per-node `prev_keypoints`
-/// state. Multi-person smoothing is left for a future phase.
-fn apply_temporal_smoothing(persons: &mut [PersonDetection], ns: &mut NodeState) {
-    if persons.is_empty() {
-        return;
-    }
-
-    let alpha = ns.ema_alpha();
-    let person = &mut persons[0]; // smooth primary person only
-
-    let current_kps: Vec<[f64; 3]> = person
-        .keypoints
-        .iter()
-        .map(|kp| [kp.x, kp.y, kp.z])
-        .collect();
-
-    let smoothed = if let Some(ref prev) = ns.prev_keypoints {
-        let mut out = Vec::with_capacity(current_kps.len());
-        for (cur, prv) in current_kps.iter().zip(prev.iter()) {
-            out.push([
-                alpha * cur[0] + (1.0 - alpha) * prv[0],
-                alpha * cur[1] + (1.0 - alpha) * prv[1],
-                alpha * cur[2] + (1.0 - alpha) * prv[2],
-            ]);
-        }
-        // Clamp bone lengths to ±20% of previous frame.
-        clamp_bone_lengths_f64(&mut out, prev);
-        out
-    } else {
-        current_kps.clone()
-    };
-
-    // Write smoothed keypoints back into the person detection.
-    for (kp, s) in person.keypoints.iter_mut().zip(smoothed.iter()) {
-        kp.x = s[0];
-        kp.y = s[1];
-        kp.z = s[2];
-    }
-
-    ns.prev_keypoints = Some(smoothed);
-}
-
-/// Clamp bone lengths so no bone changes by more than MAX_BONE_CHANGE_RATIO
-/// compared to the previous frame.
-fn clamp_bone_lengths_f64(pose: &mut [[f64; 3]], prev: &[[f64; 3]]) {
-    for &(p, c) in POSE_BONE_PAIRS {
-        if p >= pose.len() || c >= pose.len() {
-            continue;
-        }
-        let prev_len = dist_f64(&prev[p], &prev[c]);
-        if prev_len < 1e-6 {
-            continue;
-        }
-        let cur_len = dist_f64(&pose[p], &pose[c]);
-        if cur_len < 1e-6 {
-            continue;
-        }
-        let ratio = cur_len / prev_len;
-        let lo = 1.0 - MAX_BONE_CHANGE_RATIO;
-        let hi = 1.0 + MAX_BONE_CHANGE_RATIO;
-        if ratio < lo || ratio > hi {
-            let target = prev_len * ratio.clamp(lo, hi);
-            let scale = target / cur_len;
-            for dim in 0..3 {
-                let diff = pose[c][dim] - pose[p][dim];
-                pose[c][dim] = pose[p][dim] + diff * scale;
-            }
-        }
-    }
-}
-
-fn dist_f64(a: &[f64; 3], b: &[f64; 3]) -> f64 {
-    let dx = b[0] - a[0];
-    let dy = b[1] - a[1];
-    let dz = b[2] - a[2];
-    (dx * dx + dy * dy + dz * dz).sqrt()
 }
 
 // ── DensePose-compatible REST endpoints ─────────────────────────────────────

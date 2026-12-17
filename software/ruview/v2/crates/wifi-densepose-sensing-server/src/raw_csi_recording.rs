@@ -14,8 +14,9 @@ use sha2::{Digest, Sha256};
 use thiserror::Error;
 use wifi_densepose_sensing_server::path_safety::{safe_id, PathSafetyError};
 
-/// Current on-disk schema version.
+/// Historical frames without a required monotonic host clock.
 pub const LEGACY_RAW_CSI_SCHEMA_VERSION: u16 = 1;
+/// Schema written today. The filename suffix stays .raw-csi.v1.jsonl.
 pub const RAW_CSI_SCHEMA_VERSION: u16 = 2;
 
 /// Magic value at the start of every supported ESP32 CSI UDP packet.
@@ -538,7 +539,7 @@ impl Default for RawCsiFrameContext {
     }
 }
 
-/// One lossless raw CSI frame in the version-1 JSONL schema.
+/// One lossless raw CSI frame with an explicit on-disk schema version.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RawCsiFrame {

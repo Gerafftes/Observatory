@@ -983,22 +983,6 @@ impl MmwaveTransportMetrics {
             });
     }
 
-    pub(crate) fn set_queue_length(&self, queue_length: usize) {
-        self.queue_length.store(queue_length, Ordering::Relaxed);
-        let mut peak = self.queue_peak.load(Ordering::Relaxed);
-        while queue_length > peak {
-            match self.queue_peak.compare_exchange_weak(
-                peak,
-                queue_length,
-                Ordering::Relaxed,
-                Ordering::Relaxed,
-            ) {
-                Ok(_) => break,
-                Err(observed) => peak = observed,
-            }
-        }
-    }
-
     pub(crate) fn note_duplicate(&self) {
         self.duplicate_packets.fetch_add(1, Ordering::Relaxed);
     }
@@ -1333,10 +1317,6 @@ impl MmwaveFleet {
 
     pub(crate) fn node_ids(&self) -> Vec<String> {
         self.sensors.keys().cloned().collect()
-    }
-
-    pub(crate) fn selected_node_id(&self) -> &str {
-        &self.selected_node_id
     }
 
     pub(crate) fn primary_node_id(&self) -> &str {

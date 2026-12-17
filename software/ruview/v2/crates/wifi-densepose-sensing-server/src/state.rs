@@ -121,13 +121,6 @@ pub(super) struct NodeState {
     pub(super) mesh_time_reset_count: u64,
     /// Latest extracted features for cross-node fusion.
     pub(super) latest_features: Option<FeatureInfo>,
-    // ── RuVector Phase 2: Temporal smoothing & coherence gating ──
-    /// Previous frame's smoothed keypoint positions for EMA temporal smoothing.
-    pub(super) prev_keypoints: Option<Vec<[f64; 3]>>,
-    /// Rolling buffer of motion_energy values for coherence scoring (last 20 frames).
-    pub(super) motion_energy_history: VecDeque<f64>,
-    /// Coherence score [0.0, 1.0]: low variance in motion_energy = high coherence.
-    pub(super) coherence_score: f64,
     /// ADR-084 Pass 3 cluster-Pi novelty sensor — per-node sketch bank of
     /// recent CSI feature vectors. Populated by `update_novelty` on each
     /// frame; left `None` to disable the sensor on a per-node basis.
@@ -144,18 +137,6 @@ pub(super) struct NodeState {
     pub(super) candidate_grid_hits: u8,
 }
 
-/// Default EMA alpha for temporal keypoint smoothing (RuVector Phase 2).
-/// Lower = smoother (more history, less jitter). 0.15 balances responsiveness
-/// with stability for WiFi CSI where per-frame noise is high.
-pub(super) const TEMPORAL_EMA_ALPHA_DEFAULT: f64 = 0.15;
-/// Reduced EMA alpha when coherence is low (trust measurements less).
-pub(super) const TEMPORAL_EMA_ALPHA_LOW_COHERENCE: f64 = 0.05;
-/// Coherence threshold below which we reduce EMA alpha.
-pub(super) const COHERENCE_LOW_THRESHOLD: f64 = 0.3;
-/// Maximum allowed bone-length change ratio between frames (20%).
-pub(super) const MAX_BONE_CHANGE_RATIO: f64 = 0.20;
-/// Number of motion_energy frames to track for coherence scoring.
-pub(super) const COHERENCE_WINDOW: usize = 20;
 /// ADR-084 Pass 3 — per-node novelty sketch dimension (56 subcarriers,
 /// the dominant ESP32-S3 capture configuration).
 pub(super) const NOVELTY_VECTOR_DIM: usize = 56;
@@ -230,27 +211,10 @@ mod fps_ema_tests {
 }
 
 impl NodeState {
-    /// ADR-110 §A0.12 timestamp recovery: given a CSI frame's node-local
-    /// `esp_timer_get_time()` snapshot, return the mesh-aligned epoch
-    /// computed from this node's most recent sync packet — or `None`
-    /// if no sync has been received yet, or the last one is too stale
-    /// (older than 3 × VALID_WINDOW_MS = 9 s, matching the firmware's own
-    /// staleness gate).
-    pub(crate) fn mesh_aligned_us(&self, local_at_frame_us: u64) -> Option<u64> {
-        let sync = self.latest_sync.as_ref()?;
-        let seen_at = self.latest_sync_at?;
-        if !sync.flags.is_valid
-            || std::time::Instant::now().saturating_duration_since(seen_at) > MESH_SYNC_MAX_AGE
-        {
-            return None;
-        }
-        Some(sync.apply_to_local(local_at_frame_us))
-    }
-
     /// ADR-110 §A0.12 sequence-based mesh-time recovery for an in-flight
     /// ADR-018 CSI frame. The frame carries no `local_us` (the wire
     /// format has no slot), but it carries a sequence number that the
-    /// sync packet's `sequence` high-water can be paired against. Uses
+    /// sync packet's `sequence` high-water can be paired against.
     /// Returns `None` until a valid sync-to-sync sequence-rate sample exists, or
     /// whenever sync flags, sync age, or sequence direction are unsafe.
     pub(crate) fn mesh_aligned_us_for_csi_frame(&self, frame_sequence: u32) -> Option<u64> {
@@ -522,9 +486,6 @@ impl NodeState {
             latest_mesh_time_status: MeshTimeStatus::NoSync,
             mesh_time_reset_count: 0,
             latest_features: None,
-            prev_keypoints: None,
-            motion_energy_history: VecDeque::with_capacity(COHERENCE_WINDOW),
-            coherence_score: 1.0, // assume stable initially
             feature_history: Some(
                 wifi_densepose_signal::ruvsense::longitudinal::EmbeddingHistory::with_sketch(
                     NOVELTY_VECTOR_DIM,
@@ -658,43 +619,6 @@ impl NodeState {
                 embedding: feature,
             },
         );
-    }
-
-    /// Update the coherence score from the latest motion_energy value.
-    ///
-    /// Coherence is computed as 1.0 / (1.0 + running_variance) so that
-    /// low motion-energy variance maps to high coherence ([0, 1]).
-    fn update_coherence(&mut self, motion_energy: f64) {
-        if self.motion_energy_history.len() >= COHERENCE_WINDOW {
-            self.motion_energy_history.pop_front();
-        }
-        self.motion_energy_history.push_back(motion_energy);
-
-        let n = self.motion_energy_history.len();
-        if n < 2 {
-            self.coherence_score = 1.0;
-            return;
-        }
-
-        let mean: f64 = self.motion_energy_history.iter().sum::<f64>() / n as f64;
-        let variance: f64 = self
-            .motion_energy_history
-            .iter()
-            .map(|v| (v - mean) * (v - mean))
-            .sum::<f64>()
-            / (n - 1) as f64;
-
-        // Map variance to [0, 1] coherence: higher variance = lower coherence.
-        self.coherence_score = (1.0 / (1.0 + variance)).clamp(0.0, 1.0);
-    }
-
-    /// Choose the EMA alpha based on current coherence score.
-    pub(super) fn ema_alpha(&self) -> f64 {
-        if self.coherence_score < COHERENCE_LOW_THRESHOLD {
-            TEMPORAL_EMA_ALPHA_LOW_COHERENCE
-        } else {
-            TEMPORAL_EMA_ALPHA_DEFAULT
-        }
     }
 }
 

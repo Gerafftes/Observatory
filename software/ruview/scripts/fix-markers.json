@@ -96,11 +96,20 @@
       "files": [
         "archive/v1/data/proof/verify.py",
         "archive/v1/data/proof/expected_features.sha256",
-        "archive/v1/data/proof/sample_csi_data.json",
+        "archive/v1/data/proof/generate_reference_signal.py",
+        "archive/v1/data/proof/expected_reference.sha256",
+        "archive/v1/data/proof/test_reference_signal.py",
         ".github/workflows/verify-pipeline.yml"
       ],
-      "require": ["VERDICT", "expected_features.sha256", "verify.py"],
-      "rationale": "verify.py feeds a seeded reference signal through the production CSI pipeline and SHA-256-hashes the output; expected_features.sha256 pins it; verify-pipeline.yml re-runs it on every PR. Losing any of these removes the project's tamper-evidence guarantee (ADR-028).",
+      "require": [
+        "VERDICT",
+        "expected_features.sha256",
+        "data_path = ensure_reference_signal()",
+        "verify_reference_signal(generated)",
+        "generate_reference_signal.py --ensure",
+        "python data/proof/verify.py"
+      ],
+      "rationale": "The synthetic input is an ignored cache generated on demand since 0be8671c. Check the generator, input and feature digests, integrity tests, and verification workflow even on a clean checkout.",
       "ref": "docs/adr/ADR-028-esp32-capability-audit.md"
     },
     {
@@ -174,18 +183,25 @@
     },
     {
       "id": "RuView#615",
-      "title": "path_safety::safe_id gates user-controlled IDs at filesystem boundaries",
+      "title": "Active recording and model routes guard IDs and browser training stays unavailable",
       "files": [
         "v2/crates/wifi-densepose-sensing-server/src/path_safety.rs",
-        "v2/crates/wifi-densepose-sensing-server/src/recording.rs",
-        "v2/crates/wifi-densepose-sensing-server/src/model_manager.rs",
-        "v2/crates/wifi-densepose-sensing-server/src/training_api.rs"
+        "v2/crates/wifi-densepose-sensing-server/src/raw_csi_recording.rs",
+        "v2/crates/wifi-densepose-sensing-server/src/recording_routes.rs",
+        "v2/crates/wifi-densepose-sensing-server/src/model_routes.rs",
+        "v2/crates/wifi-densepose-sensing-server/src/training_routes.rs"
       ],
       "require": [
-        "path_safety::safe_id",
-        "pub fn safe_id"
+        "pub fn safe_id(",
+        "safe_id(id).map_err(",
+        "validate_recording_id(recording_id)?",
+        "/(?s)async fn start_recording\\(.*?raw_csi_recording::validate_recording_id\\(&id\\).*?async fn delete_recording\\(.*?raw_csi_recording::validate_recording_id\\(&id\\)/",
+        "path_safety::safe_id(id).is_err()",
+        "safe_id.is_empty() || safe_id != id",
+        ".route(\"/api/v1/train/start\", post(train_unavailable))",
+        "(StatusCode::NOT_IMPLEMENTED, Json(training_status_payload()))"
       ],
-      "rationale": "Five endpoints used to embed user-controlled identifiers (session_name, model_id, dataset_id, recording id) into format!() paths with no sanitization, allowing classic '../../etc/passwd' reads, writes, and deletes on the server filesystem. The safe_id helper enforces [A-Za-z0-9._-] only (no leading '.', max 64 chars) and must run before any user input reaches a format!() that builds a path. Removing the helper or skipping it at any of these call sites reintroduces the #615 attack surface.",
+      "rationale": "Check the handlers mounted by routes.rs. Raw CSI start and delete validate recording IDs, model metadata uses safe_id, and model deletion checks the basename. Browser training rejects requests before processing datasets. The previous marker checked files outside the server module graph.",
       "ref": "https://github.com/ruvnet/RuView/issues/615"
     },
     {

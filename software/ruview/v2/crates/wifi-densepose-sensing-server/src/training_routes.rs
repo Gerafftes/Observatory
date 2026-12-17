@@ -31,7 +31,7 @@ pub(crate) fn training_status_payload() -> serde_json::Value {
             "lora": false,
             "progress_websocket": false,
         },
-        "message": "HTTP training is unavailable: the retained API implementation does not support the active raw-csi-v1 recording contract.",
+        "message": "HTTP training is unavailable for raw CSI recordings in this server.",
     })
 }
 
