@@ -59,7 +59,7 @@ CSV_FIELDS = [
 ]
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(out_root: Path = DEFAULT_OUT_ROOT) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Record RuView /api/v1/sensing/latest into JSONL and CSV files."
     )
@@ -88,8 +88,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--out-root",
         type=Path,
-        default=DEFAULT_OUT_ROOT,
-        help=f"Output root. Default: {DEFAULT_OUT_ROOT}",
+        default=out_root,
+        help=f"Output root. Default: {out_root}",
     )
     parser.add_argument(
         "--expected-nodes",
@@ -250,8 +250,8 @@ def print_live(row: dict[str, Any]) -> None:
     )
 
 
-def main() -> int:
-    args = parse_args()
+def main(out_root: Path = DEFAULT_OUT_ROOT) -> int:
+    args = parse_args(out_root)
     if args.duration <= 0:
         print("ERROR: --duration must be larger than 0", file=sys.stderr)
         return 2

@@ -29,25 +29,26 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = SCRIPT_DIR.parent
 RAW_DATA_DIR = PROJECT_DIR / "data" / "raw"
 
-DEFAULT_PAIR1_EMPTY = (
-    RAW_DATA_DIR
-    / "2026-07-26_21-49-13_E0c_leerraum_Mac_mittig_D4_TX_MAC_Filter"
-    / "raw_sensing.jsonl"
-)
-DEFAULT_PAIR1_PRESENT = (
-    RAW_DATA_DIR
-    / "2026-07-26_21-53-24_E1_person_sitzt_still_mittig_Mac_mittig_D4_TX_MAC_Filter"
-    / "raw_sensing.jsonl"
-)
-DEFAULT_PAIR2_EMPTY = (
-    RAW_DATA_DIR
-    / "2026-07-26_22-00-55_E0d_bestaetigung_leerraum_Mac_mittig_D4_TX_MAC_Filter"
-    / "raw_sensing.jsonl"
-)
-DEFAULT_PAIR2_PRESENT = (
-    RAW_DATA_DIR
-    / "2026-07-26_22-04-22_E1b_bestaetigung_person_sitzt_still_Mac_mittig_D4_TX_MAC_Filter"
-    / "raw_sensing.jsonl"
+
+def default_run_paths(raw_data_dir: Path) -> tuple[Path, Path, Path, Path]:
+    return (
+        raw_data_dir
+        / "2026-07-26_21-49-13_E0c_leerraum_Mac_mittig_D4_TX_MAC_Filter"
+        / "raw_sensing.jsonl",
+        raw_data_dir
+        / "2026-07-26_21-53-24_E1_person_sitzt_still_mittig_Mac_mittig_D4_TX_MAC_Filter"
+        / "raw_sensing.jsonl",
+        raw_data_dir
+        / "2026-07-26_22-00-55_E0d_bestaetigung_leerraum_Mac_mittig_D4_TX_MAC_Filter"
+        / "raw_sensing.jsonl",
+        raw_data_dir
+        / "2026-07-26_22-04-22_E1b_bestaetigung_person_sitzt_still_Mac_mittig_D4_TX_MAC_Filter"
+        / "raw_sensing.jsonl",
+    )
+
+
+DEFAULT_PAIR1_EMPTY, DEFAULT_PAIR1_PRESENT, DEFAULT_PAIR2_EMPTY, DEFAULT_PAIR2_PRESENT = (
+    default_run_paths(RAW_DATA_DIR)
 )
 
 
@@ -130,17 +131,18 @@ class EmptyOnlyModel:
     nodes: tuple[EmptyBaselineNode, ...]
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(raw_data_dir: Path = RAW_DATA_DIR) -> argparse.Namespace:
+    empty1, present1, empty2, present2 = default_run_paths(raw_data_dir)
     parser = argparse.ArgumentParser(
         description=(
             "Replay D5 on two independent empty/still pairs. JSON is printed "
             "to stdout and a concise summary to stderr."
         )
     )
-    parser.add_argument("--pair1-empty", type=Path, default=DEFAULT_PAIR1_EMPTY)
-    parser.add_argument("--pair1-present", type=Path, default=DEFAULT_PAIR1_PRESENT)
-    parser.add_argument("--pair2-empty", type=Path, default=DEFAULT_PAIR2_EMPTY)
-    parser.add_argument("--pair2-present", type=Path, default=DEFAULT_PAIR2_PRESENT)
+    parser.add_argument("--pair1-empty", type=Path, default=empty1)
+    parser.add_argument("--pair1-present", type=Path, default=present1)
+    parser.add_argument("--pair2-empty", type=Path, default=empty2)
+    parser.add_argument("--pair2-present", type=Path, default=present2)
     parser.add_argument(
         "--window-seconds",
         type=float,
@@ -1206,8 +1208,8 @@ def print_text_summary(result: dict[str, Any], output: TextIO = sys.stderr) -> N
     )
 
 
-def main() -> int:
-    args = parse_args()
+def main(raw_data_dir: Path = RAW_DATA_DIR) -> int:
+    args = parse_args(raw_data_dir)
     config = ReplayConfig(
         window_seconds=args.window_seconds,
         min_samples_per_window=args.min_samples_per_window,

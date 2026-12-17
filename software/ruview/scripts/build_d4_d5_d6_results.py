@@ -100,7 +100,9 @@ def classify_api_run(name: str) -> tuple[str, str, str, str]:
     return "unassigned", "unknown", "inventory only", "inventory_only"
 
 
-def analyze_api_run(path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def analyze_api_run(path: Path, *, base_dir: Path | None = None) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    if base_dir is None:
+        base_dir = BLL_DIR
     metadata_path = path / "metadata.json"
     raw_path = path / "raw_sensing.jsonl"
     summary_path = path / "summary.csv"
@@ -198,7 +200,7 @@ def analyze_api_run(path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         "max_interframe_gap_ms": "",
         "gaps_over_500ms": "",
         "notes": metadata.get("notes", ""),
-        "source_path": str(path.relative_to(BLL_DIR)),
+        "source_path": str(path.relative_to(base_dir)),
     }
     diagnostic_rows: list[dict[str, Any]] = []
     if group == "D4" and condition in {"empty", "person"}:
@@ -223,7 +225,7 @@ def analyze_api_run(path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
                     "smoothed_mean": safe_round(statistics.fmean(smoothed_values) if smoothed_values else None, 6),
                     "smoothed_p95": safe_round(percentile(smoothed_values, 0.95), 6),
                     "baseline_mean": safe_round(statistics.fmean(baseline_values) if baseline_values else None, 6),
-                    "source_path": str(path.relative_to(BLL_DIR)),
+                    "source_path": str(path.relative_to(base_dir)),
                 }
             )
     return row, diagnostic_rows
@@ -241,7 +243,9 @@ def classify_d6(recording_id: str, setup_id: str | None) -> tuple[str, str, str]
     return "unknown", "inventory only", "inventory_only"
 
 
-def analyze_d6(meta_path: Path) -> dict[str, Any]:
+def analyze_d6(meta_path: Path, *, base_dir: Path | None = None) -> dict[str, Any]:
+    if base_dir is None:
+        base_dir = BLL_DIR
     metadata = json.loads(meta_path.read_text(encoding="utf-8"))
     recording_id = metadata["recording_id"]
     raw_path = meta_path.with_name(f"{recording_id}.raw-csi.v1.jsonl")
@@ -329,7 +333,7 @@ def analyze_d6(meta_path: Path) -> dict[str, Any]:
         "max_interframe_gap_ms": safe_round(max_gap_ms, 3),
         "gaps_over_500ms": gaps_over_500ms,
         "notes": "; ".join(notes),
-        "source_path": str(meta_path.relative_to(BLL_DIR)),
+        "source_path": str(meta_path.relative_to(base_dir)),
     }
 
 
@@ -349,7 +353,7 @@ def draw_header(draw: ImageDraw.ImageDraw, title: str, subtitle: str) -> None:
     draw.text((90, 118), subtitle, fill=MUTED, font=font(24))
 
 
-def save_global_comparison() -> None:
+def save_global_comparison(*, output: Path | None = None) -> None:
     image = Image.new("RGB", (WIDTH, HEIGHT), BACKGROUND)
     draw = ImageDraw.Draw(image)
     draw_header(
@@ -390,7 +394,7 @@ def save_global_comparison() -> None:
                     draw.rounded_rectangle((chart_left, y, x_end, y + 45), 8, fill=color)
                 label_x = max(chart_left + 12, min(x_end + 10, chart_right - 70))
                 draw.text((label_x, y + 8), f"{value:.1f}%", fill=INK, font=font(20, True))
-    image.save(FIGURES_DIR / "01_globaler_vergleich.png")
+    image.save(output or FIGURES_DIR / "01_globaler_vergleich.png")
 
 
 def heat_color(value: float) -> tuple[int, int, int]:
@@ -400,7 +404,7 @@ def heat_color(value: float) -> tuple[int, int, int]:
     return tuple(round(a + (b - a) * ratio) for a, b in zip(start, end))
 
 
-def save_d4_heatmap() -> None:
+def save_d4_heatmap(*, output: Path | None = None) -> None:
     image = Image.new("RGB", (WIDTH, HEIGHT), BACKGROUND)
     draw = ImageDraw.Draw(image)
     draw_header(
@@ -426,10 +430,10 @@ def save_d4_heatmap() -> None:
             text_color = "#ffffff" if value > 55 else INK
             draw.text((x + 65, y + 42), f"{value:.1f}%", fill=text_color, font=font(34, True))
     draw.text((260, 735), "A single local PRESENT_STILL vote was sufficient for global D4 presence.", fill=MUTED, font=font(25))
-    image.save(FIGURES_DIR / "02_D4_RX_leerraum_heatmap.png")
+    image.save(output or FIGURES_DIR / "02_D4_RX_leerraum_heatmap.png")
 
 
-def save_d5_link_switching() -> None:
+def save_d5_link_switching(*, output: Path | None = None) -> None:
     image = Image.new("RGB", (WIDTH, HEIGHT), BACKGROUND)
     draw = ImageDraw.Draw(image)
     draw_header(
@@ -460,10 +464,10 @@ def save_d5_link_switching() -> None:
     draw.text((x1 + 20, bottom - (bottom - top) * first[3] / 100 - 18), "RX4 36.9%", fill=colors[3], font=font(22, True))
     draw.text((x2 + 20, top - 12), "RX3 100%", fill=colors[2], font=font(22, True))
     draw.text((300, 825), "Global Still-Recall: 0/350 samples. D5-abs E1 also produced 0/276 votes on every RX.", fill=RED, font=font(24, True))
-    image.save(FIGURES_DIR / "03_D5_live_RX_linkwechsel.png")
+    image.save(output or FIGURES_DIR / "03_D5_live_RX_linkwechsel.png")
 
 
-def save_d6_frame_rates(d6_rows: list[dict[str, Any]]) -> None:
+def save_d6_frame_rates(d6_rows: list[dict[str, Any]], *, output: Path | None = None) -> None:
     image = Image.new("RGB", (WIDTH, HEIGHT), BACKGROUND)
     draw = ImageDraw.Draw(image)
     draw_header(
@@ -491,7 +495,7 @@ def save_d6_frame_rates(d6_rows: list[dict[str, Any]]) -> None:
         x = 500 + index * 170
         draw.ellipse((x, 815, x + 20, 835), fill=colors[index])
         draw.text((x + 30, 809), rx, fill=INK, font=font(21))
-    image.save(FIGURES_DIR / "04_D6_RX_frameraten.png")
+    image.save(output or FIGURES_DIR / "04_D6_RX_frameraten.png")
 
 
 def main() -> None:

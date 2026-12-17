@@ -30,9 +30,6 @@ from __future__ import annotations
 
 lazy import argparse
 lazy import json
-lazy import math
-lazy import os
-lazy import struct
 lazy from pathlib import Path
 lazy from typing import Any
 
@@ -88,30 +85,6 @@ def _extract_persons(snapshot: dict) -> list[tuple[float, float, float]]:
             persons.append((e, n, u))
 
     return persons
-
-
-def _extract_room_bounds(snapshot: dict) -> dict[str, float] | None:
-    """Try to extract room bounds from a ZoneBoundsEnu node, else return None."""
-    nodes = snapshot.get("nodes", {})
-    if isinstance(nodes, dict):
-        items = nodes.values()
-    elif isinstance(nodes, list):
-        items = nodes
-    else:
-        return None
-
-    for node in items:
-        kind = node.get("kind") or node.get("type") or ""
-        if "room" in kind.lower() or "zone" in kind.lower():
-            bounds = node.get("bounds") or {}
-            if "min_e" in bounds:
-                return {
-                    "x_min": float(bounds["min_e"]),
-                    "x_max": float(bounds["max_e"]),
-                    "y_min": float(bounds["min_n"]),
-                    "y_max": float(bounds["max_n"]),
-                }
-    return None
 
 
 def snapshot_to_voxels(
